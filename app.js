@@ -678,6 +678,83 @@ window.switchTab = function(tabId) {
     }
 };
 
+async function loadStats() {
+    try {
+        // 1. Получаем данные из очереди
+        const { data: queueData } = await db.from('queue').select('*');
+        
+        // 2. Получаем историю (только для подсчета)
+        const { data: historyData } = await db.from('history').select('*');
+
+        if (!queueData) return;
+
+        // --- Блок 1: Очередь ---
+        const totalStroyka = queueData.filter(q => q.type === 'Стройка').length;
+        const totalIssled = queueData.filter(q => q.type === 'Исследование').length;
+        document.getElementById('stat-total-queue').textContent = queueData.length;
+        document.getElementById('stat-queue-stroyka').textContent = totalStroyka;
+        document.getElementById('stat-queue-issled').textContent = totalIssled;
+
+        // --- Блок 2: Статусы ---
+        let workCount = 0, buffCount = 0, doneCount = 0;
+        
+        queueData.forEach(row => {
+            // Считаем остаток дней (упрощенная логика для статуса)
+            const startDate = new Date(`${row.start_date}T${row.start_time || '00:00:00'}`);
+            const today = new Date();
+            let passedDays = Math.max(0, (today - startDate) / (1000 * 60 * 60 * 24));
+            
+            const b5 = row.buff_5 || 0, b10 = row.buff_10 || 0, b15 = row.buff_15 || 0;
+            let rem = Math.max(0, row.total_days - passedDays);
+            rem = rem * Math.pow(0.95, b5) * Math.pow(0.90, b10) * Math.pow(0.85, b15);
+            
+            if (rem < 10.99) {
+                doneCount++;
+            } else if (b5 > 0 || b10 > 0 || b15 > 0) {
+                buffCount++;
+            } else {
+                workCount++;
+            }
+        });
+
+        document.getElementById('stat-status-work').textContent = workCount;
+        document.getElementById('stat-status-buff').textContent = buffCount;
+        document.getElementById('stat-status-done').textContent = doneCount;
+
+        // --- Блок 3: Активность ---
+        if (historyData) {
+            document.getElementById('stat-total-history').textContent = historyData.length;
+            // Ищем в тексте истории слова "получил" или "получила"
+            const buffsCount = historyData.filter(h => h.event.includes('получил')).length;
+            document.getElementById('stat-total-buffs').textContent = buffsCount;
+        }
+
+        // --- Блок 4: Топ получателей (по записям в очередь) ---
+        const counts = {};
+        queueData.forEach(row => {
+            counts[row.player_name] = (counts[row.player_name] || 0) + 1;
+        });
+
+        // Превращаем в массив и сортируем
+        const sortedPlayers = Object.entries(counts)
+            .sort((a, b) => b[1] - a[1]) // По убыванию
+            .slice(0, 10); // Берем топ-10
+
+        const topList = document.getElementById('top-recipients-list');
+        topList.innerHTML = sortedPlayers.map(([name, count], index) => {
+            const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}.`;
+            return `<li>${medal} <strong>${name}</strong> — ${count} раз(а)</li>`;
+        }).join('');
+
+        if (sortedPlayers.length === 0) {
+            topList.innerHTML = '<li>Пока нет записей</li>';
+        }
+
+    } catch (error) {
+        console.error("Ошибка загрузки статистики:", error);
+    }
+}
+
 
 init();
 

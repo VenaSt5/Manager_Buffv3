@@ -14,13 +14,14 @@
             <h1>🌸 Управление Бафами 🌸</h1>
         </header>
 
+        <!-- Навигация -->
         <nav class="tabs-nav">
             <button class="tab-btn active" onclick="switchTab('manager')">Менеджер</button>
             <button class="tab-btn" onclick="switchTab('stats')">Статистика</button>
         </nav>
-
+        
+        <!-- Вкладка 1: Менеджер -->
         <main id="tab-manager" class="tab-content active">
-
             <section class="card add-section">
                 <form id="add-form" onsubmit="return false;">
                     <div class="input-group custom-select-wrapper">
@@ -124,10 +125,43 @@
             </details>
         </main>
 
-        <!-- Вкладка 2: Новая страница -->
+        <!-- Вкладка 2: Статистика -->
         <main id="tab-stats" class="tab-content">
-            <h2>Тут будет статистика или другая информация</h2>
-            <p>Пока что это просто заглушка.</p>
+            <h2>📊 Статистика союза</h2>
+            
+            <div class="stats-grid">
+                <!-- Блок 1: Люди в очереди -->
+                <div class="stat-card">
+                    <h3>Сейчас в очереди</h3>
+                    <div class="stat-value" id="stat-total-queue">0</div>
+                    <p>Стройка: <span id="stat-queue-stroyka">0</span> | Исследования: <span id="stat-queue-issled">0</span></p>
+                </div>
+
+                <!-- Блок 2: Статус очереди -->
+                <div class="stat-card">
+                    <h3>Статус задач</h3>
+                    <ul class="status-list">
+                        <li><span class="badge status-Вработе">В работе</span> <span id="stat-status-work">0</span></li>
+                        <li><span class="badge status-Ускорено">Ускорено</span> <span id="stat-status-buff">0</span></li>
+                        <li><span class="badge status-Закончено">Закончено</span> <span id="stat-status-done">0</span></li>
+                    </ul>
+                </div>
+
+                <!-- Блок 3: Общая активность -->
+                <div class="stat-card">
+                    <h3>Общая активность</h3>
+                    <p>Всего записей в истории: <strong id="stat-total-history">0</strong></p>
+                    <p>Скинуто бафов: <strong id="stat-total-buffs">0</strong></p>
+                </div>
+            </div>
+
+            <!-- Блок 4: Топ получателей -->
+            <div class="card">
+                <h3>🏆 Топ по количеству записей в очередь</h3>
+                <ol id="top-recipients-list" class="top-list">
+                    <li>Загрузка...</li>
+                </ol>
+            </div>
         </main>
 
         <!-- Подвал сайта -->
