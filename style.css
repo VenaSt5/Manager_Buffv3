@@ -590,15 +590,28 @@ details.history-section summary:hover { color: var(--color-4); }
 .badge.status-Ускорено { background: #e0e7ff; color: #4338ca; }
 .badge.status-Закончено { background: #d1fae5; color: #047857; }
 
+/* Делаем топ в несколько колонок */
 .top-list {
-    padding-left: 25px; /* Отступ для цифр */
+    column-count: 3;      /* Количество колонок (можно поставить 3) */
+    column-gap: 30px;     /* Расстояние между колонками */
+    padding-left: 25px;   /* Отступ для цифр */
     font-size: 0.95rem;
     color: var(--color-5);
+    list-style-position: inside; /* Чтобы цифры были внутри колонки и не съезжали */
 }
 
+/* Если на телефоне (экран узкий), делаем одну колонку */
+@media (max-width: 600px) {
+    .top-list {
+        column-count: 1;
+    }
+}
+
+/* Немного поправим отступы для элементов списка */
 .top-list li {
     padding: 6px 0;
-    border-top: 1px dashed var(--color-3);
+    border-bottom: 1px dashed var(--color-3);
+    break-inside: avoid; /* Запрещаем переносить один элемент на две колонки */
 }
 
 /* Делаем шрифт цифр чуть светлее, чтобы они не отвлекали */
