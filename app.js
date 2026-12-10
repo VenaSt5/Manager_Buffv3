@@ -10,6 +10,10 @@ let currentFilter = "Все";
 let editingRowId = null;
 
 async function init() {
+    // --- ПРОВЕРКА СОХРАНЕННОЙ ВКЛАДКИ ---
+    const savedTab = localStorage.getItem('currentTab') || 'manager';
+    switchTab(savedTab); // Восстанавливаем вкладку при загрузке
+
     const dateInput = document.getElementById('add-date');
     if (dateInput) {
         const todayStr = new Date().toISOString().split('T')[0];
@@ -661,36 +665,45 @@ async function saveNewOrder(container) {
     await loadQueue();
 }
 
-// Переключение вкладок
+// Функция переключения вкладок с запоминанием
 window.switchTab = function(tabId) {
-    // 1. Убираем класс active у всех кнопок
+    // 1. Убираем класс active у всех кнопок и контента
     document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
-    // 2. Убираем класс active у всех контентов
     document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
 
-    // 3. Добавляем active нужной кнопке и контенту
-    document.querySelector(`.tab-btn[onclick="switchTab('${tabId}')"]`).classList.add('active');
-    document.getElementById(`tab-${tabId}`).classList.add('active');
+    // 2. Добавляем active нужной кнопке и контенту
+    const activeBtn = document.querySelector(`.tab-btn[onclick="switchTab('${tabId}')"]`);
+    const activeContent = document.getElementById(`tab-${tabId}`);
     
-    // Если переключились на статистику, можно запустить её обновление
+    if (activeBtn) activeBtn.classList.add('active');
+    if (activeContent) activeContent.classList.add('active');
+
+    // 3. Сохраняем выбор в браузере
+    localStorage.setItem('currentTab', tabId);
+
+    // 4. Запускаем загрузку данных для нужной вкладки
     if (tabId === 'stats') {
-        // loadStats(); 
+        loadStats();
+    }
+    if (tabId === 'manager') {
+        // Если нужно, чтобы при возврате обновлялась очередь
+        loadQueue(); 
     }
 };
 
 async function loadStats() {
     try {
-        // 1. Получаем данные из очереди
-        const { data: queueData } = await db.from('queue').select('*');
-        
-        // 2. Получаем историю (только для подсчета)
-        const { data: historyData } = await db.from('history').select('*');
+        // Загружаем данные из очереди и истории
+        const { data: queueData, error: qErr } = await db.from('queue').select('*');
+        const { data: historyData, error: hErr } = await db.from('history').select('*');
 
-        if (!queueData) return;
+        if (qErr) throw qErr;
+        if (!queueData) queueData = [];
 
         // --- Блок 1: Очередь ---
         const totalStroyka = queueData.filter(q => q.type === 'Стройка').length;
         const totalIssled = queueData.filter(q => q.type === 'Исследование').length;
+        
         document.getElementById('stat-total-queue').textContent = queueData.length;
         document.getElementById('stat-queue-stroyka').textContent = totalStroyka;
         document.getElementById('stat-queue-issled').textContent = totalIssled;
@@ -699,7 +712,6 @@ async function loadStats() {
         let workCount = 0, buffCount = 0, doneCount = 0;
         
         queueData.forEach(row => {
-            // Считаем остаток дней (упрощенная логика для статуса)
             const startDate = new Date(`${row.start_date}T${row.start_time || '00:00:00'}`);
             const today = new Date();
             let passedDays = Math.max(0, (today - startDate) / (1000 * 60 * 60 * 24));
@@ -724,34 +736,32 @@ async function loadStats() {
         // --- Блок 3: Активность ---
         if (historyData) {
             document.getElementById('stat-total-history').textContent = historyData.length;
-            // Ищем в тексте истории слова "получил" или "получила"
-            const buffsCount = historyData.filter(h => h.event.includes('получил')).length;
+            // Считаем бафы по ключевым словам
+            const buffsCount = historyData.filter(h => h.event && h.event.includes('получил')).length;
             document.getElementById('stat-total-buffs').textContent = buffsCount;
         }
 
-        // --- Блок 4: Топ получателей (по записям в очередь) ---
+        // --- Блок 4: Топ игроков ---
         const counts = {};
         queueData.forEach(row => {
             counts[row.player_name] = (counts[row.player_name] || 0) + 1;
         });
 
-        // Превращаем в массив и сортируем
-        const sortedPlayers = Object.entries(counts)
-            .sort((a, b) => b[1] - a[1]) // По убыванию
-            .slice(0, 10); // Берем топ-10
+        const sortedPlayers = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 10);
 
         const topList = document.getElementById('top-recipients-list');
-        topList.innerHTML = sortedPlayers.map(([name, count], index) => {
-            const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}.`;
-            return `<li>${medal} <strong>${name}</strong> — ${count} раз(а)</li>`;
-        }).join('');
-
         if (sortedPlayers.length === 0) {
             topList.innerHTML = '<li>Пока нет записей</li>';
+        } else {
+            topList.innerHTML = sortedPlayers.map(([name, count], index) => {
+                const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}.`;
+                return `<li>${medal} <strong>${name}</strong> — ${count} раз(а)</li>`;
+            }).join('');
         }
 
     } catch (error) {
         console.error("Ошибка загрузки статистики:", error);
+        alert("Не удалось загрузить статистику: " + error.message);
     }
 }
 
