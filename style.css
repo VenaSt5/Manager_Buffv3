@@ -591,15 +591,23 @@ details.history-section summary:hover { color: var(--color-4); }
 .badge.status-Закончено { background: #d1fae5; color: #047857; }
 
 .top-list {
-    padding-left: 20px;
+    padding-left: 25px; /* Отступ для цифр */
     font-size: 0.95rem;
     color: var(--color-5);
 }
 
 .top-list li {
-    padding: 8px 0;
+    padding: 6px 0;
     border-bottom: 1px dashed var(--color-3);
 }
-.top-list li:last-child { border-bottom: none; }
-.top-list li strong { color: var(--accent); }
+
+/* Делаем шрифт цифр чуть светлее, чтобы они не отвлекали */
+.top-list li::marker {
+    color: var(--color-4); 
+    font-weight: bold;
+}
+
+.top-list li strong {
+    color: var(--color-5);
+}
 

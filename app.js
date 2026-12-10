@@ -743,19 +743,37 @@ async function loadStats() {
 
         // --- Блок 4: Топ игроков ---
         const counts = {};
-        queueData.forEach(row => {
-            counts[row.player_name] = (counts[row.player_name] || 0) + 1;
-        });
+        
+        // Считаем по истории (кто когда-либо добавлялся)
+        if (historyData) {
+            historyData.forEach(h => {
+                // Ищем записи вида "Добавлен(а) Ник (Тип) на ..."
+                if (h.event && h.event.startsWith('Добавлен')) {
+                    // Извлекаем ник (он идет после слова "Добавлен(а) " и до скобки)
+                    const match = h.event.match(/Добавлен\(а\)\s+(.*?)\s+\(/);
+                    if (match && match[1]) {
+                        const name = match[1];
+                        counts[name] = (counts[name] || 0) + 1;
+                    }
+                }
+            });
+        }
 
-        const sortedPlayers = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 10);
+        const sortedPlayers = Object.entries(counts).sort((a, b) => b[1] - a[1]); // Убрали slice(0, 10), чтобы показать всех
 
         const topList = document.getElementById('top-recipients-list');
         if (sortedPlayers.length === 0) {
             topList.innerHTML = '<li>Пока нет записей</li>';
         } else {
             topList.innerHTML = sortedPlayers.map(([name, count], index) => {
-                const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}.`;
-                return `<li>${medal} <strong>${name}</strong> — ${count} раз(а)</li>`;
+                // Для первых трех мест используем медальки вместо цифр.
+                // Для остальных оставляем пустоту, и <ol> сам поставит номер.
+                let prefix = '';
+                if (index === 0) prefix = '🥇 ';
+                else if (index === 1) prefix = '🥈 ';
+                else if (index === 2) prefix = '🥉 ';
+                
+                return `<li>${prefix}<strong>${name}</strong> — ${count} раз(а)</li>`;
             }).join('');
         }
 
