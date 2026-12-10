@@ -39,7 +39,7 @@ h1 {
 }
 
 /* ЗАГОЛОВКИ КОЛОНОК (Стройка/Исследования) - Темно-серые */
-h2 { font-size: 1.1rem; margin-bottom: 10px; border-bottom: 2px solid var(--color-5); padding-bottom: 5px; color: var(--color-5); }
+h2 { font-size: 1.1rem; margin-bottom: 10px; padding-bottom: 5px; color: var(--color-5); }
 
 /* Форма добавления */
 .card {
