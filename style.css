@@ -598,7 +598,7 @@ details.history-section summary:hover { color: var(--color-4); }
 
 .top-list li {
     padding: 6px 0;
-    border-bottom: 1px dashed var(--color-3);
+    border-top: 1px dashed var(--color-3);
 }
 
 /* Делаем шрифт цифр чуть светлее, чтобы они не отвлекали */

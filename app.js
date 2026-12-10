@@ -744,30 +744,36 @@ async function loadStats() {
         // --- Блок 4: Топ игроков ---
         const counts = {};
         
-        // Считаем по истории (кто когда-либо добавлялся)
         if (historyData) {
             historyData.forEach(h => {
-                // Ищем записи вида "Добавлен(а) Ник (Тип) на ..."
-                if (h.event && h.event.startsWith('Добавлен')) {
-                    // Извлекаем ник (он идет после слова "Добавлен(а) " и до скобки)
-                    const match = h.event.match(/Добавлен\(а\)\s+(.*?)\s+\(/);
+                // Проверяем, что это запись о добавлении (содержит "Добавлен")
+                if (h.event && h.event.includes('Добавлен')) {
+                    // Пытаемся вытащить ник. 
+                    // Ищем текст между "Добавлен(а) " и " ("
+                    const match = h.event.match(/Добавлен(?:\(а\))?\s+(.+?)\s+\(/);
                     if (match && match[1]) {
-                        const name = match[1];
+                        const name = match[1].trim();
                         counts[name] = (counts[name] || 0) + 1;
+                    } else {
+                        // Если формат нестандартный, просто попробуем разбить строку
+                        const parts = h.event.split(' ');
+                        if (parts.length > 1) {
+                            // Берем второе слово как ник (если первое "Добавлен(а)")
+                            const name = parts[1].trim();
+                            counts[name] = (counts[name] || 0) + 1;
+                        }
                     }
                 }
             });
         }
 
-        const sortedPlayers = Object.entries(counts).sort((a, b) => b[1] - a[1]); // Убрали slice(0, 10), чтобы показать всех
+        const sortedPlayers = Object.entries(counts).sort((a, b) => b[1] - a[1]);
 
         const topList = document.getElementById('top-recipients-list');
         if (sortedPlayers.length === 0) {
             topList.innerHTML = '<li>Пока нет записей</li>';
         } else {
             topList.innerHTML = sortedPlayers.map(([name, count], index) => {
-                // Для первых трех мест используем медальки вместо цифр.
-                // Для остальных оставляем пустоту, и <ol> сам поставит номер.
                 let prefix = '';
                 if (index === 0) prefix = '🥇 ';
                 else if (index === 1) prefix = '🥈 ';
