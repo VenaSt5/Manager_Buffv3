@@ -1,0 +1,688 @@
+// --- ВСТАВЬТЕ СЮДА ВАШИ ДАННЫЕ ИЗ SUPABASE ---
+const SUPABASE_URL = "https://bmehaloqprmtefkgnfuc.supabase.co"; 
+const SUPABASE_ANON_KEY = "sb_publishable_UArJchwbpqLyrET9014KDQ_oGjg6G2l";
+// ---------------------------------------------
+
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let playersList = [];
+let currentFilter = "Все";
+let editingRowId = null;
+
+async function init() {
+    const dateInput = document.getElementById('add-date');
+    if (dateInput) {
+        const todayStr = new Date().toISOString().split('T')[0];
+        dateInput.value = todayStr;
+        dateInput.max = todayStr;
+    }
+    toggleTimeInput();
+
+    await refreshUI();
+    
+    document.getElementById('add-form').addEventListener('submit', addQueueItem);
+    
+    const searchInput = document.getElementById('player-search');
+    const dropdown = document.getElementById('player-dropdown');
+    const hiddenInput = document.getElementById('selected-player-value');
+    
+    searchInput.addEventListener('focus', () => {
+        renderDropdown(playersList);
+    });
+
+    searchInput.addEventListener('input', (e) => {
+        const val = e.target.value.toLowerCase();
+        hiddenInput.value = "";
+        
+        const filtered = playersList.filter(p => p.toLowerCase().includes(val));
+        renderDropdown(filtered);
+    });
+    
+    function renderDropdown(list) {
+        if (list.length === 0) {
+            dropdown.innerHTML = '<div class="dropdown-item" style="color:#999; cursor:default;">Ничего не найдено</div>';
+        } else {
+            dropdown.innerHTML = list.map(p => `<div class="dropdown-item" onclick="selectPlayer('${p.replace(/'/g, "\\'")}')">${p}</div>`).join('');
+        }
+        dropdown.classList.add('active');
+    }
+    
+    document.addEventListener('click', (e) => {
+        // Закрываем главный список
+        if (e.target !== searchInput && !dropdown.contains(e.target)) {
+            dropdown.classList.remove('active');
+        }
+        
+        // Закрываем списки в карточках
+        if (!e.target.classList.contains('sender-input') && !e.target.closest('.sender-dropdown')) {
+            document.querySelectorAll('.sender-dropdown').forEach(el => el.classList.remove('active'));
+        }
+    });
+
+    document.querySelectorAll('input[name="filter-type"]').forEach(radio => {
+        radio.addEventListener('change', (e) => {
+            currentFilter = e.target.value;
+            loadQueue();
+        });
+    });
+}
+
+window.selectPlayer = function(name) {
+    document.getElementById('player-search').value = name;
+    document.getElementById('selected-player-value').value = name;
+    document.getElementById('player-dropdown').classList.remove('active');
+};
+
+async function refreshUI() {
+    await Promise.all([loadPlayers(), loadQueue(), loadHistory()]);
+}
+
+async function loadPlayers() {
+    const { data, error } = await db.from('players').select('name').order('name');
+    if (error) { console.error("Ошибка загрузки игроков:", error); return; }
+    playersList = data.map(p => p.name);
+}
+
+async function addQueueItem(e) {
+    e.preventDefault();
+    const type = document.querySelector('input[name="add-type"]:checked').value;
+    const days = parseInt(document.getElementById('add-days').value);
+    const playerName = document.getElementById('selected-player-value').value;
+    const timeMode = document.querySelector('input[name="time-mode"]:checked').value;
+
+    if (!playerName) {
+        alert("Пожалуйста, выберите игрока из выпадающего списка!");
+        return;
+    }
+
+    let start_date, start_time;
+
+    if (timeMode === 'now') {
+        const now = new Date();
+        start_date = now.toISOString().split('T')[0];
+        start_time = now.toTimeString().split(' ')[0];
+    } else {
+        start_date = document.getElementById('add-date').value;
+        start_time = document.getElementById('add-time').value;
+        if (!start_date || !start_time) {
+            alert("Укажите дату и время старта!");
+            return;
+        }
+    }
+
+    const { data: maxOrderData } = await db.from('queue').select('sort_order').eq('type', type).order('sort_order', { ascending: false }).limit(1);
+    const nextOrder = maxOrderData && maxOrderData.length > 0 ? maxOrderData[0].sort_order + 1 : 1;
+
+    const { error } = await db.from('queue').insert([{
+        player_name: playerName,
+        type: type,
+        start_date: start_date,
+        start_time: start_time,
+        total_days: days,
+        sort_order: nextOrder
+    }]);
+
+    if (error) {
+        alert("Ошибка добавления: " + error.message);
+    } else {
+        document.getElementById('add-form').reset();
+        document.querySelector('input[name="time-mode"][value="now"]').checked = true;
+        toggleTimeInput();
+        document.getElementById('player-search').value = "";
+        document.getElementById('selected-player-value').value = "";
+        
+        await logHistory(`Добавлен(а) ${playerName} (${type}) на ${days} дн.`);
+        await refreshUI();
+    }
+}
+
+async function loadQueue() {
+    let query = db.from('queue').select('*').order('sort_order', { ascending: true });
+    const { data, error } = await query;
+    if (error) { console.error("Ошибка загрузки очереди:", error); return; }
+
+    const sectionStroyka = document.getElementById('queue-stroyka');
+    const sectionIssledovanie = document.getElementById('queue-issledovanie');
+    
+    if (currentFilter === "Стройка") {
+        sectionStroyka.style.display = 'block';
+        sectionIssledovanie.style.display = 'none';
+    } else if (currentFilter === "Исследования") {
+        sectionStroyka.style.display = 'none';
+        sectionIssledovanie.style.display = 'block';
+    } else {
+        sectionStroyka.style.display = 'block';
+        sectionIssledovanie.style.display = 'block';
+    }
+
+    const listStroyka = sectionStroyka.querySelector('.queue-list');
+    const listIssledovanie = sectionIssledovanie.querySelector('.queue-list');
+    
+    listStroyka.innerHTML = '';
+    listIssledovanie.innerHTML = '';
+
+    let hasStroyka = false;
+    let hasIssledovanie = false;
+    let stroykaCount = 0;
+    let issledovanieCount = 0;
+
+    data.forEach(row => {
+        let num = 0;
+        if (row.type === "Стройка") {
+            stroykaCount++;
+            num = stroykaCount;
+        } else {
+            issledovanieCount++;
+            num = issledovanieCount;
+        }
+        
+        const card = createCard(row, num); // <--- ИСПРАВЛЕНО: передаем num
+        if (row.type === "Стройка") {
+            listStroyka.appendChild(card);
+            hasStroyka = true;
+        } else if (row.type === "Исследование") {
+            listIssledovanie.appendChild(card);
+            hasIssledovanie = true;
+        }
+    });
+
+    if (!hasStroyka) listStroyka.innerHTML = '<p class="empty-text">Нет активных строек.</p>';
+    if (!hasIssledovanie) listIssledovanie.innerHTML = '<p class="empty-text">Нет активных исследований.</p>';
+    
+    initDragAndDrop();
+}
+
+function createCard(row, num) {
+    const div = document.createElement('div');
+    div.className = 'player-card';
+    div.setAttribute('draggable', 'true');
+
+    if (editingRowId === row.id) {
+        const todayStr = new Date().toISOString().split('T')[0];
+        div.innerHTML = `
+            <div class="edit-row">
+                <input type="text" id="edit-name-${row.id}" class="edit-input" value="${row.player_name}" placeholder="Ник">
+            </div>
+            <div class="edit-row">
+                <input type="date" id="edit-date-${row.id}" class="edit-input" value="${row.start_date}" max="${todayStr}">
+                <input type="time" id="edit-time-${row.id}" class="edit-input" value="${row.start_time || '00:00'}">
+                <input type="number" id="edit-days-${row.id}" class="edit-input" value="${row.total_days}" min="1">
+            </div>
+            <div class="edit-row" style="justify-content: flex-end; margin-top: 6px;">
+                <button class="btn-cancel" onclick="cancelEdit()">Отмена</button>
+                <button class="btn-save" onclick="saveEdit(${row.id})">Сохранить</button>
+            </div>
+        `;
+        return div;
+    }
+
+    const startDateTimeStr = `${row.start_date}T${row.start_time || '00:00:00'}`;
+    const startDate = new Date(startDateTimeStr);
+    const today = new Date();
+    
+    let diffMs = today - startDate;
+    if (diffMs < 0) diffMs = 0;
+    
+    let passedDays = diffMs / (1000 * 60 * 60 * 24);
+    if (passedDays < 0) passedDays = 0;
+
+    const b5 = row.buff_5 || 0;
+    const b10 = row.buff_10 || 0;
+    const b15 = row.buff_15 || 0;
+    
+    let rem = Math.max(0, row.total_days - passedDays);
+    rem = rem * Math.pow(0.95, b5) * Math.pow(0.90, b10) * Math.pow(0.85, b15);
+    rem = Math.round(rem * 100) / 100;
+
+    let statusText = "В работе";
+    let statusClass = "status-Вработе";
+    if (rem < 10.99) {
+        statusText = "Закончено";
+        statusClass = "status-Закончено";
+    } else if (b5 > 0 || b10 > 0 || b15 > 0) {
+        statusText = "Ускорено";
+        statusClass = "status-Ускорено";
+    }
+
+    const progressVal = Math.max(0, Math.min(100, (rem / row.total_days) * 100));
+    const currentWho = row.sender_5 || row.sender_10 || row.sender_15 || "";
+
+    div.innerHTML = `
+        <div class="player-header">
+            <div class="player-info-group">
+                <h3><span class="queue-number">${num}</span> ${row.player_name}</h3>
+                <p>${row.start_date.split('-').reverse().join('.')} | <strong>${row.total_days} дн.</strong></p>
+                <span class="status-badge ${statusClass}">${statusText}</span>
+            </div>
+            <div>
+                <button class="action-btn" onclick="startEdit(${row.id})" title="Редактировать">✏️</button>
+                <button class="action-btn" onclick="deleteRow(${row.id}, '${row.player_name.replace(/'/g, "\\'")}')" title="Удалить">🗑️</button>
+            </div>
+        </div>
+        
+        <div class="progress-container">
+            <span class="progress-text">${rem} дн.</span>
+            <progress value="${progressVal}" max="100"></progress>
+        </div>
+
+        <div class="buff-row">
+            ${createBuffGroup('5', b5, row.id)}
+            ${createBuffGroup('10', b10, row.id)}
+            ${createBuffGroup('15', b15, row.id)}
+            
+            <div class="sender-wrapper">
+                <input type="text" class="sender-input" id="sender-search-${row.id}" value="${currentWho}" placeholder="Кто скинул" autocomplete="off" 
+                    onfocus="openSenderDropdown(${row.id}, ${b5}, ${b10}, ${b15})" 
+                    oninput="filterSenderDropdown(this.value, ${row.id})">
+                <button class="clear-btn" onclick="clearSender(${row.id})">X</button>
+                <div id="sender-dropdown-${row.id}" class="sender-dropdown dropdown-list"></div>
+            </div>
+    `;
+    return div;
+}
+
+function createBuffGroup(percent, count, rowId) {
+    return `
+        <div class="buff-btn-group">
+            <button onclick="applyBuff(${rowId}, '${percent}', 1)">${percent}% - ${count}</button>
+            <button class="minus" onclick="applyBuff(${rowId}, '${percent}', -1)">-</button>
+        </div>
+    `;
+}
+
+async function applyBuff(rowId, percent, delta) {
+    const { data: row, error: fetchErr } = await db.from('queue').select('*').eq('id', rowId).single();
+    if (fetchErr || !row) return;
+
+    const colBuff = `buff_${percent}`;
+    const currentVal = row[colBuff] || 0;
+    if (delta < 0 && currentVal <= 0) return;
+
+    const currentWho = row.sender_5 || row.sender_10 || row.sender_15 || "";
+
+    await db.from('queue').update({ [colBuff]: currentVal + delta }).eq('id', rowId);
+
+    const { data: otherRows } = await db.from('queue').select('*')
+        .eq('player_name', row.player_name).eq('type', row.type).neq('id', rowId);
+    
+    if (otherRows) {
+        for (let oRow of otherRows) {
+            const oVal = oRow[colBuff] || 0;
+            if (delta < 0 && oVal <= 0) continue;
+            await db.from('queue').update({ [colBuff]: oVal + delta }).eq('id', oRow.id);
+        }
+    }
+
+    if (currentWho && currentWho !== row.player_name) {
+        const { data: senderRows } = await db.from('queue').select('*')
+            .eq('player_name', currentWho).eq('type', row.type);
+        
+        if (senderRows) {
+            for (let sRow of senderRows) {
+                const sVal = sRow[colBuff] || 0;
+                if (delta < 0 && sVal <= 0) continue;
+                await db.from('queue').update({ [colBuff]: sVal + delta }).eq('id', sRow.id);
+            }
+        }
+    }
+
+    let logMsg = "";
+    if (currentWho) {
+        if (delta > 0) {
+            logMsg = `${row.player_name} получил(а) ${percent}% от ${currentWho}`;
+        } else {
+            logMsg = `${row.player_name} потерял(а) ${percent}% от ${currentWho}`;
+        }
+    } else {
+        if (delta > 0) {
+            logMsg = `${row.player_name} получил(а) ${percent}%`;
+        } else {
+            logMsg = `${row.player_name} потерял(а) ${percent}%`;
+        }
+    }
+    
+    await logHistory(logMsg);
+    await refreshUI();
+}
+
+async function updateSender(rowId, newWho, b5, b10, b15) {
+    const updateData = {};
+    if (b5 > 0) updateData['sender_5'] = newWho || null;
+    if (b10 > 0) updateData['sender_10'] = newWho || null;
+    if (b15 > 0) updateData['sender_15'] = newWho || null;
+    
+    if (Object.keys(updateData).length > 0) {
+        await db.from('queue').update(updateData).eq('id', rowId);
+        await loadQueue();
+    }
+}
+
+async function clearSender(rowId) {
+    await db.from('queue').update({ sender_5: null, sender_10: null, sender_15: null }).eq('id', rowId);
+    await loadQueue();
+}
+
+window.startEdit = function(rowId) {
+    editingRowId = rowId;
+    loadQueue();
+};
+
+window.cancelEdit = function() {
+    editingRowId = null;
+    loadQueue();
+};
+
+window.saveEdit = async function(rowId) {
+    const newName = document.getElementById(`edit-name-${rowId}`).value.trim();
+    const newDate = document.getElementById(`edit-date-${rowId}`).value;
+    const newTime = document.getElementById(`edit-time-${rowId}`).value;
+    const newDays = parseInt(document.getElementById(`edit-days-${rowId}`).value);
+
+    if (!newName || !newDate || !newDays) {
+        alert("Заполните все поля!");
+        return;
+    }
+
+    const { data: oldRow } = await db.from('queue').select('player_name').eq('id', rowId).single();
+    const oldName = oldRow ? oldRow.player_name : "Неизвестно";
+
+    const { error } = await db.from('queue').update({
+        player_name: newName,
+        start_date: newDate,
+        start_time: newTime,
+        total_days: newDays
+    }).eq('id', rowId);
+
+    if (error) {
+        alert("Ошибка при сохранении: " + error.message);
+    } else {
+        editingRowId = null;
+        let logMsg = `Изменен(а) ${oldName}`;
+        if (oldName !== newName) logMsg += ` -> ${newName}`;
+        await logHistory(logMsg);
+        await refreshUI();
+    }
+};
+
+window.copyQueue = async function(type) {
+    // ИСПРАВЛЕНО: сортируем по sort_order, чтобы список совпадал с экраном
+    let query = db.from('queue').select('*').eq('type', type).order('sort_order', { ascending: true });
+    const { data, error } = await query;
+    
+    if (error) {
+        alert("Ошибка при получении списка: " + error.message);
+        return;
+    }
+
+    if (data.length === 0) {
+        alert(`Список "${type}" пуст!`);
+        return;
+    }
+
+    let text = `${type === 'Стройка' ? 'Стройка' : 'Исследования'}\n\n`;
+    
+    data.forEach((row, index) => {
+        const startDateTimeStr = `${row.start_date}T${row.start_time || '00:00:00'}`;
+        const startDate = new Date(startDateTimeStr);
+        const today = new Date();
+        
+        let diffMs = today - startDate;
+        if (diffMs < 0) diffMs = 0;
+        
+        let passedDays = diffMs / (1000 * 60 * 60 * 24);
+        
+        const b5 = row.buff_5 || 0;
+        const b10 = row.buff_10 || 0;
+        const b15 = row.buff_15 || 0;
+        
+        let remDays = Math.max(0, row.total_days - passedDays);
+        remDays = remDays * Math.pow(0.95, b5) * Math.pow(0.90, b10) * Math.pow(0.85, b15);
+        
+        const fullDays = Math.floor(remDays);
+        const remainingHours = Math.round((remDays - fullDays) * 24);
+        
+        let finalDays = fullDays;
+        let finalHours = remainingHours;
+        if (finalHours === 24) { finalDays += 1; finalHours = 0; }
+        
+        let timeStr = "";
+        if (finalDays > 0) timeStr += `${finalDays}дн. `;
+        if (finalHours > 0 || finalDays === 0) timeStr += `${finalHours}ч.`;
+        
+        text += `${index + 1}. ${row.player_name} — ${timeStr.trim()}\n`;
+    });
+
+    try {
+        await navigator.clipboard.writeText(text);
+        showToast("Текст скопирован! Можно вставлять в чат.");
+    } catch (err) {
+        prompt("Браузер не смог скопировать автоматически. Скопируйте вручную:", text);
+    }
+};
+
+function showToast(message) {
+    const toast = document.createElement('div');
+    toast.textContent = message;
+    toast.style.position = 'fixed';
+    toast.style.bottom = '20px';
+    toast.style.left = '50%';
+    toast.style.transform = 'translateX(-50%)';
+    toast.style.background = '#333';
+    toast.style.color = '#fff';
+    toast.style.padding = '10px 20px';
+    toast.style.borderRadius = '8px';
+    toast.style.zIndex = '1000';
+    toast.style.fontSize = '0.9rem';
+    toast.style.opacity = '0';
+    toast.style.transition = 'opacity 0.3s';
+    document.body.appendChild(toast);
+    
+    setTimeout(() => toast.style.opacity = '1', 10);
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => document.body.removeChild(toast), 300);
+    }, 2500);
+}
+
+async function deleteRow(rowId, playerName) {
+    await db.from('queue').delete().eq('id', rowId);
+    await logHistory(`Удален(а) ${playerName}`);
+    await refreshUI();
+}
+
+async function logHistory(event) {
+    const { error } = await db.from('history').insert([{ event: event }]);
+    if (error) console.error("Ошибка записи в историю:", error);
+}
+
+async function loadHistory() {
+    const { data, error } = await db.from('history').select('*').order('id', { ascending: false }).limit(100);
+    if (error) { console.error("Ошибка истории:", error); return; }
+    
+    const list = document.getElementById('history-list');
+    if (!data || data.length === 0) {
+        list.innerHTML = '<p class="empty-text">История пуста.</p>';
+        return;
+    }
+    
+    list.innerHTML = data.map(h => {
+        let rawDate = h.created_at;
+        if (rawDate && !rawDate.endsWith('Z') && !rawDate.includes('+')) {
+            rawDate += 'Z';
+        }
+        const dateObj = new Date(rawDate);
+        
+        const optionsDate = { timeZone: 'Europe/Moscow', day: '2-digit', month: '2-digit', year: 'numeric' };
+        const optionsTime = { timeZone: 'Europe/Moscow', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+        
+        let dateString, timeString;
+        try {
+            dateString = dateObj.toLocaleDateString('ru-RU', optionsDate);
+            timeString = dateObj.toLocaleTimeString('ru-RU', optionsTime);
+        } catch (e) {
+            const mskDate = new Date(dateObj.getTime() + (3 * 60 * 60 * 1000));
+            dateString = mskDate.toLocaleDateString('ru-RU');
+            timeString = mskDate.toLocaleTimeString('ru-RU', { hour12: false });
+        }
+        
+        return `<p><span style="color:#9ca3af; font-size:0.75rem;">[${dateString} ${timeString}]</span> ${h.event}</p>`;
+    }).join('');
+}
+
+// --- ЛОГИКА ВЫПАДАЮЩЕГО СПИСКА "КТО СКИНУЛ" ---
+
+window.openSenderDropdown = function(rowId, b5, b10, b15) {
+    // Закрываем все другие открытые списки
+    document.querySelectorAll('.sender-dropdown').forEach(el => el.classList.remove('active'));
+    
+    const dropdown = document.getElementById(`sender-dropdown-${rowId}`);
+    const input = document.getElementById(`sender-search-${rowId}`);
+    
+    // Если в поле уже введено имя, сбрасываем его при фокусе для удобства поиска
+    if (input.value) {
+        input.value = "";
+    }
+    
+    renderSenderList(playersList, rowId, b5, b10, b15);
+};
+
+window.filterSenderDropdown = function(val, rowId) {
+    const dropdown = document.getElementById(`sender-dropdown-${rowId}`);
+    if (!dropdown) return;
+    
+    // Достаем b5, b10, b15 из атрибутов onfocus (немного костыльно, но работает)
+    const onfocusStr = document.getElementById(`sender-search-${rowId}`).getAttribute('onfocus');
+    const match = onfocusStr.match(/openSenderDropdown\((\d+),\s*(\d+),\s*(\d+),\s*(\d+)\)/);
+    
+    let b5 = 0, b10 = 0, b15 = 0;
+    if (match) {
+        b5 = match[2]; b10 = match[3]; b15 = match[4];
+    }
+
+    const lowerVal = val.toLowerCase();
+    const filtered = playersList.filter(p => p.toLowerCase().includes(lowerVal));
+    renderSenderList(filtered, rowId, b5, b10, b15);
+};
+
+function renderSenderList(list, rowId, b5, b10, b15) {
+    const dropdown = document.getElementById(`sender-dropdown-${rowId}`);
+    
+    // Добавляем пункт для очистки
+    let html = "";
+    
+    if (list.length === 0) {
+        html += '<div class="dropdown-item" style="color:#999; cursor:default;">Ничего не найдено</div>';
+    } else {
+        html += list.map(p => `<div class="dropdown-item" onclick="selectSender(${rowId}, '${p.replace(/'/g, "\\'")}', ${b5}, ${b10}, ${b15})">${p}</div>`).join('');
+    }
+    
+    dropdown.innerHTML = html;
+    dropdown.classList.add('active');
+}
+
+window.selectSender = function(rowId, name, b5, b10, b15) {
+    document.getElementById(`sender-search-${rowId}`).value = name;
+    document.getElementById(`sender-dropdown-${rowId}`).classList.remove('active');
+    
+    // Вызываем вашу старую функцию обновления
+    updateSender(rowId, name, b5, b10, b15);
+};
+
+// --- ЛОГИКА DRAG & DROP ---
+function initDragAndDrop() {
+    const cards = document.querySelectorAll('.player-card');
+    let draggedCard = null;
+
+    cards.forEach(card => {
+        card.addEventListener('dragstart', (e) => {
+            draggedCard = card;
+            card.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+        });
+
+        card.addEventListener('dragend', () => {
+            card.classList.remove('dragging');
+            document.querySelectorAll('.player-card').forEach(c => c.classList.remove('drag-over'));
+            draggedCard = null;
+        });
+
+        card.addEventListener('dragover', (e) => {
+            e.preventDefault(); 
+            e.dataTransfer.dropEffect = 'move';
+            if (card !== draggedCard) {
+                card.classList.add('drag-over');
+            }
+        });
+
+        card.addEventListener('dragleave', () => {
+            card.classList.remove('drag-over');
+        });
+
+        card.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            card.classList.remove('drag-over');
+
+            if (draggedCard && draggedCard.parentNode === card.parentNode) {
+                const allCards = Array.from(draggedCard.parentNode.children);
+                const draggedIndex = allCards.indexOf(draggedCard);
+                const targetIndex = allCards.indexOf(card);
+
+                if (draggedIndex < targetIndex) {
+                    card.parentNode.insertBefore(draggedCard, card.nextSibling);
+                } else {
+                    card.parentNode.insertBefore(draggedCard, card);
+                }
+
+                await saveNewOrder(draggedCard.parentNode);
+            }
+        });
+    });
+}
+
+async function saveNewOrder(container) {
+    const cards = container.querySelectorAll('.player-card');
+    const updates = [];
+
+    cards.forEach((card, index) => {
+        const editBtn = card.querySelector('.action-btn');
+        if (editBtn) {
+            const match = editBtn.getAttribute('onclick').match(/startEdit\((\d+)\)/);
+            if (match) {
+                const id = parseInt(match[1]);
+                updates.push({ id: id, sort_order: index + 1 });
+            }
+        }
+    });
+
+    for (let update of updates) {
+        await db.from('queue').update({ sort_order: update.sort_order }).eq('id', update.id);
+    }
+    
+    await loadQueue();
+}
+
+// Переключение вкладок
+window.switchTab = function(tabId) {
+    // 1. Убираем класс active у всех кнопок
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    // 2. Убираем класс active у всех контентов
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+    // 3. Добавляем active нужной кнопке и контенту
+    document.querySelector(`.tab-btn[onclick="switchTab('${tabId}')"]`).classList.add('active');
+    document.getElementById(`tab-${tabId}`).classList.add('active');
+    
+    // Если переключились на статистику, можно запустить её обновление
+    if (tabId === 'stats') {
+        // loadStats(); 
+    }
+};
+
+
+init();
+
+setInterval(() => {
+    if (editingRowId === null) {
+        loadQueue();
+    }
+}, 30000);
