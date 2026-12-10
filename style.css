@@ -611,3 +611,15 @@ details.history-section summary:hover { color: var(--color-4); }
     color: var(--color-5);
 }
 
+/* Если хотите поменять цвет полоски только у топа */
+#tab-stats .card {
+    border-top: 4px solid var(--color-2); /* Голубо-серый */
+}
+
+/* Скрываем автоматическую нумерацию у первых трех элементов */
+.top-list li:nth-child(1),
+.top-list li:nth-child(2),
+.top-list li:nth-child(3) {
+    list-style-type: none; /* Убирает цифру */
+    margin-left: -20px;    /* Компенсируем отступ, чтобы текст не съехал влево */
+}
