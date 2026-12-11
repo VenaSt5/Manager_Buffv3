@@ -178,7 +178,7 @@
                         <span>Ушедшие</span>
                     </label>
                 </div>
-                <button class="primary-btn" onclick="addAllianceMember()" style="max-width: 200px;">+ Добавить</button>
+                <button class="primary-btn" onclick="openAddModal()" style="max-width: 200px;">+ Добавить</button>
             </div>
 
             <div class="table-container">
@@ -213,10 +213,7 @@
             <input type="hidden" id="modal-mode">
             
             <label>Ник</label>
-            <input type="text" id="player-search" placeholder="Выберите или введите имя..." autocomplete="off" required>
-            <div id="player-dropdown" class="dropdown-list"></div>
-            <input type="hidden" id="selected-player-value">
-            <!--input type="text" id="modal-name" placeholder="Введите ник"-->
+            <input type="text" id="modal-name" placeholder="Введите ник">
             
             <label>Позиция</label>
             <select id="modal-position">

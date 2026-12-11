@@ -856,22 +856,96 @@ window.loadAlliance = async function() {
 
 // --- УПРАВЛЕНИЕ МОДАЛЬНЫМ ОКНОМ ---
 
-window.openAllianceModal = function(id = null, table = 'active') {
-    document.getElementById('modal-id').value = id || '';
-    document.getElementById('modal-mode').value = table;
-    
-    if (id) {
-        document.getElementById('modal-title').textContent = 'Редактировать союзника';
-        // Данные заполняются в функции editAllianceMember
-    } else {
-        document.getElementById('modal-title').textContent = 'Добавить союзника';
-        document.getElementById('modal-name').value = '';
-        document.getElementById('modal-position').value = 'R1';
-        document.getElementById('modal-electro').value = '1';
-        document.getElementById('modal-special').value = '0';
-        document.getElementById('modal-buffs').value = 'знает';
+window.loadAlliance = async function() {
+    const mode = document.querySelector('input[name="alliance-mode"]:checked').value;
+    const thead = document.getElementById('alliance-thead');
+    const tbody = document.getElementById('alliance-tbody');
+
+    try {
+        let data = [];
+        if (mode === 'active') {
+            const { data: res } = await db.from('alliance').select('*').order('name');
+            data = res || [];
+            thead.innerHTML = `<tr><th>Ник</th><th>Позиция</th><th>Электро</th><th>Спец. отряд (%)</th><th>Использование бафов</th><th>Действия</th></tr>`;
+        } else {
+            const { data: res } = await db.from('departed').select('*').order('name');
+            data = res || [];
+            thead.innerHTML = `<tr><th>Ник</th><th>Позиция</th><th>Электро</th><th>Куда ушел</th><th>Причина</th><th>Действия</th></tr>`;
+        }
+
+        tbody.innerHTML = '';
+        if (data.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;">Нет данных</td></tr>`;
+            return;
+        }
+
+        data.forEach(row => {
+            const tr = document.createElement('tr');
+            
+            if (mode === 'active') {
+                tr.innerHTML = `
+                    <td><strong>${row.name}</strong></td>
+                    <td><span class="badge status-Вработе">${row.position}</span></td>
+                    <td>${row.electro_level}</td>
+                    <td>${row.special_forces}%</td>
+                    <td>${row.buffs_usage}</td>
+                    <td class="table-actions">
+                        <button onclick="openEditModal(${row.id}, 'alliance')">✏️</button>
+                        <button onclick="deleteAllianceMember(${row.id}, 'alliance')">🗑️</button>
+                    </td>
+                `;
+            } else {
+                tr.innerHTML = `
+                    <td><strong>${row.name}</strong></td>
+                    <td><span class="badge status-Ускорено">${row.position}</span></td>
+                    <td>${row.electro_level}</td>
+                    <td>${row.destination || '-'}</td>
+                    <td>${row.reason || '-'}</td>
+                    <td class="table-actions">
+                        <button onclick="deleteAllianceMember(${row.id}, 'departed')">🗑️</button>
+                    </td>
+                `;
+            }
+            tbody.appendChild(tr);
+        });
+
+    } catch (error) {
+        console.error("Ошибка загрузки союзников:", error);
+        tbody.innerHTML = `<tr><td colspan="6" style="color:red;">Ошибка: ${error.message}</td></tr>`;
     }
+};
+
+window.openAddModal = function() {
+    document.getElementById('modal-id').value = '';
+    document.getElementById('modal-mode').value = 'alliance';
+    document.getElementById('modal-title').textContent = 'Добавить союзника';
     
+    document.getElementById('modal-name').value = '';
+    document.getElementById('modal-position').value = 'R1';
+    document.getElementById('modal-electro').value = '1';
+    document.getElementById('modal-special').value = '0';
+    document.getElementById('modal-buffs').value = 'знает';
+    
+    document.getElementById('alliance-modal').classList.add('active');
+};
+
+window.openEditModal = async function(id, table) {
+    const { data: res, error } = await db.from(table).select('*').eq('id', id).single();
+    if (error || !res) {
+        alert("Не удалось загрузить данные.");
+        return;
+    }
+
+    document.getElementById('modal-id').value = id;
+    document.getElementById('modal-mode').value = table;
+    document.getElementById('modal-title').textContent = 'Редактировать союзника';
+    
+    document.getElementById('modal-name').value = res.name || '';
+    document.getElementById('modal-position').value = res.position || 'R1';
+    document.getElementById('modal-electro').value = res.electro_level || 1;
+    document.getElementById('modal-special').value = res.special_forces || 0;
+    document.getElementById('modal-buffs').value = res.buffs_usage || 'знает';
+
     document.getElementById('alliance-modal').classList.add('active');
 };
 
@@ -879,32 +953,11 @@ window.closeAllianceModal = function() {
     document.getElementById('alliance-modal').classList.remove('active');
 };
 
-// Кнопка "Добавить" вызывает это
-window.addAllianceMember = function() {
-    openAllianceModal(null, 'active');
-};
-
-// Редактирование
-window.editAllianceMember = async function(id, table) {
-    const { data: res } = await db.from(table).select('*').eq('id', id).single();
-    if (!res) return;
-
-    openAllianceModal(id, table);
-
-    // Заполняем поля данными из базы
-    document.getElementById('modal-name').value = res.name || '';
-    document.getElementById('modal-position').value = res.position || 'R1';
-    document.getElementById('modal-electro').value = res.electro_level || 1;
-    document.getElementById('modal-special').value = res.special_forces || 0;
-    document.getElementById('modal-buffs').value = res.buffs_usage || 'знает';
-};
-
-// Сохранение (вызывается кнопкой в модалке)
 window.saveAllianceMember = async function() {
     const id = document.getElementById('modal-id').value;
     const table = document.getElementById('modal-mode').value;
-    
     const name = document.getElementById('modal-name').value.trim();
+    
     if (!name) { alert("Введите ник!"); return; }
 
     const dataToSave = {
@@ -917,20 +970,17 @@ window.saveAllianceMember = async function() {
 
     try {
         if (id) {
-            // Обновляем
             await db.from(table).update(dataToSave).eq('id', id);
         } else {
-            // Создаем
             await db.from(table).insert([dataToSave]);
         }
         closeAllianceModal();
-        loadAlliance(); // Обновляем таблицу
+        loadAlliance();
     } catch (error) {
         alert("Ошибка сохранения: " + error.message);
     }
 };
 
-// Удаление (остается без изменений)
 window.deleteAllianceMember = async function(id, table) {
     if (!confirm("Удалить эту запись?")) return;
     await db.from(table).delete().eq('id', id);
