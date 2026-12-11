@@ -854,57 +854,83 @@ window.loadAlliance = async function() {
     }
 };
 
-// Добавление союзника
-window.addAllianceMember = async function() {
-    const mode = document.querySelector('input[name="alliance-mode"]:checked').value;
+// --- УПРАВЛЕНИЕ МОДАЛЬНЫМ ОКНОМ ---
+
+window.openAllianceModal = function(id = null, table = 'active') {
+    document.getElementById('modal-id').value = id || '';
+    document.getElementById('modal-mode').value = table;
     
-    const name = prompt("Введите ник игрока:");
-    if (!name) return;
-
-    if (mode === 'active') {
-        const position = prompt("Позиция (R5, R4, R3, R2, R1, R0):", "R1");
-        const electro = prompt("Уровень электро (число):", "1");
-        const special = prompt("Спец. отряд (проценты 0-100):", "0");
-        const buffs = prompt("Использование бафов (знает, использует, не использует, боевое здание, не отвечает, редко заходит):", "знает");
-
-        await db.from('alliance').insert([{
-            name: name, position: position, electro_level: parseInt(electro) || 1, 
-            special_forces: parseInt(special) || 0, buffs_usage: buffs
-        }]);
+    if (id) {
+        document.getElementById('modal-title').textContent = 'Редактировать союзника';
+        // Данные заполняются в функции editAllianceMember
     } else {
-        const electro = prompt("Уровень электро:", "1");
-        const destination = prompt("Куда ушел (альянс/сервер):");
-        const reason = prompt("Причина ухода:");
-
-        await db.from('departed').insert([{
-            name: name, electro_level: parseInt(electro) || 1, 
-            destination: destination, reason: reason
-        }]);
+        document.getElementById('modal-title').textContent = 'Добавить союзника';
+        document.getElementById('modal-name').value = '';
+        document.getElementById('modal-position').value = 'R1';
+        document.getElementById('modal-electro').value = '1';
+        document.getElementById('modal-special').value = '0';
+        document.getElementById('modal-buffs').value = 'знает';
     }
-    loadAlliance();
+    
+    document.getElementById('alliance-modal').classList.add('active');
 };
 
-// Редактирование союзника
+window.closeAllianceModal = function() {
+    document.getElementById('alliance-modal').classList.remove('active');
+};
+
+// Кнопка "Добавить" вызывает это
+window.addAllianceMember = function() {
+    openAllianceModal(null, 'active');
+};
+
+// Редактирование
 window.editAllianceMember = async function(id, table) {
     const { data: res } = await db.from(table).select('*').eq('id', id).single();
     if (!res) return;
 
-    const name = prompt("Ник:", res.name);
-    if (!name) return;
-    const position = prompt("Позиция:", res.position);
-    const electro = prompt("Уровень электро:", res.electro_level);
-    const special = prompt("Спец. отряд (%):", res.special_forces);
-    const buffs = prompt("Использование бафов:", res.buffs_usage);
+    openAllianceModal(id, table);
 
-    await db.from(table).update({
-        name: name, position: position, electro_level: parseInt(electro), 
-        special_forces: parseInt(special), buffs_usage: buffs
-    }).eq('id', id);
-
-    loadAlliance();
+    // Заполняем поля данными из базы
+    document.getElementById('modal-name').value = res.name || '';
+    document.getElementById('modal-position').value = res.position || 'R1';
+    document.getElementById('modal-electro').value = res.electro_level || 1;
+    document.getElementById('modal-special').value = res.special_forces || 0;
+    document.getElementById('modal-buffs').value = res.buffs_usage || 'знает';
 };
 
-// Удаление
+// Сохранение (вызывается кнопкой в модалке)
+window.saveAllianceMember = async function() {
+    const id = document.getElementById('modal-id').value;
+    const table = document.getElementById('modal-mode').value;
+    
+    const name = document.getElementById('modal-name').value.trim();
+    if (!name) { alert("Введите ник!"); return; }
+
+    const dataToSave = {
+        name: name,
+        position: document.getElementById('modal-position').value,
+        electro_level: parseInt(document.getElementById('modal-electro').value) || 1,
+        special_forces: parseInt(document.getElementById('modal-special').value) || 0,
+        buffs_usage: document.getElementById('modal-buffs').value
+    };
+
+    try {
+        if (id) {
+            // Обновляем
+            await db.from(table).update(dataToSave).eq('id', id);
+        } else {
+            // Создаем
+            await db.from(table).insert([dataToSave]);
+        }
+        closeAllianceModal();
+        loadAlliance(); // Обновляем таблицу
+    } catch (error) {
+        alert("Ошибка сохранения: " + error.message);
+    }
+};
+
+// Удаление (остается без изменений)
 window.deleteAllianceMember = async function(id, table) {
     if (!confirm("Удалить эту запись?")) return;
     await db.from(table).delete().eq('id', id);
