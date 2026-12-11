@@ -891,7 +891,7 @@ window.loadAlliance = async function() {
                     <td>${row.buffs_usage || '-'}</td>
                     <td class="table-actions">
                         <button onclick="openEditModal(${row.id}, 'alliance')">✏️</button>
-                        <button onclick="deleteAllianceMember(${row.id}, 'departed')">🗑️</button>
+                        <button onclick="deleteAllianceMember(${row.id}, 'alliance', '${row.name.replace(/'/g, "\\'")}')">🗑️</button>
                     </td>
                 `;
             } else {
@@ -990,22 +990,37 @@ window.saveAllianceMember = async function() {
 };
 
 window.deleteAllianceMember = async function(id, table, playerName = '') {
+    // Если удаляем из ДЕЙСТВУЮЩИХ (перенос в ушедшие)
     if (table === 'alliance') {
-        // Открываем модалку для ушедших
-        const { data: member, error } = await db.from('alliance').select('*').eq('id', id).single();
-        if (error || !member) { alert("Ошибка загрузки данных"); return; }
+        try {
+            const { data: member, error } = await db.from('alliance').select('*').eq('id', id).single();
+            if (error || !member) { 
+                alert("Ошибка: не удалось найти игрока в базе."); 
+                return; 
+            }
 
-        document.getElementById('departure-id').value = id;
-        document.getElementById('departure-name').textContent = member.name;
-        document.getElementById('departure-info').value = '';
-        document.getElementById('departure-modal').classList.add('active');
-    } else {
-        // Если удаляем из таблицы ушедших, просто удаляем навсегда
-        const nameToDelete = playerName || 'этого игрока';
-        if (!confirm(`Удалить ${nameToDelete} навсегда из таблицы ушедших?`)) return;
+            // Заполняем и открываем модальное окно
+            document.getElementById('departure-id').value = id;
+            document.getElementById('departure-name').textContent = member.name;
+            document.getElementById('departure-info').value = '';
+            document.getElementById('departure-modal').classList.add('active');
+            
+        } catch (err) {
+            console.error(err);
+            alert("Ошибка при открытии формы.");
+        }
+    } 
+    // Если удаляем из УШЕДШИХ (удаление навсегда)
+    else if (table === 'departed') {
+        if (!confirm(`Удалить ${playerName} навсегда из таблицы ушедших?`)) return;
         
-        await db.from('departed').delete().eq('id', id);
-        loadAlliance();
+        try {
+            await db.from('departed').delete().eq('id', id);
+            loadAlliance();
+            showToast("Запись удалена навсегда");
+        } catch (error) {
+            alert("Ошибка удаления: " + error.message);
+        }
     }
 };
 
