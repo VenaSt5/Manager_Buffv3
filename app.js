@@ -792,71 +792,8 @@ async function loadStats() {
     }
 }
 
-// --- ЛОГИКА ДЛЯ СОЮЗНИКОВ ---
-
-// Загрузка таблицы (вызывается при переключении вкладки и радио-кнопок)
-window.loadAlliance = async function() {
-    const mode = document.querySelector('input[name="alliance-mode"]:checked').value;
-    const thead = document.getElementById('alliance-thead');
-    const tbody = document.getElementById('alliance-tbody');
-
-    try {
-        let data = [];
-        if (mode === 'active') {
-            const { data: res } = await db.from('alliance').select('*').order('name');
-            data = res || [];
-            thead.innerHTML = `<tr><th>Ник</th><th>Позиция</th><th>Электро</th><th>Спец. отряд (%)</th><th>Использование бафов</th><th>Действия</th></tr>`;
-        } else {
-            const { data: res } = await db.from('departed').select('*').order('name');
-            data = res || [];
-            thead.innerHTML = `<tr><th>Ник</th><th>Позиция</th><th>Электро</th><th>Куда ушел</th><th>Причина</th><th>Действия</th></tr>`;
-        }
-
-        tbody.innerHTML = '';
-        if (data.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;">Нет данных</td></tr>`;
-            return;
-        }
-
-        data.forEach(row => {
-            const tr = document.createElement('tr');
-            
-            if (mode === 'active') {
-                tr.innerHTML = `
-                    <td><strong>${row.name}</strong></td>
-                    <td><span class="badge status-Вработе">${row.position}</span></td>
-                    <td>${row.electro_level}</td>
-                    <td>${row.special_forces}%</td>
-                    <td>${row.buffs_usage}</td>
-                    <td class="table-actions">
-                        <button onclick="editAllianceMember(${row.id}, 'active')">✏️</button>
-                        <button onclick="deleteAllianceMember(${row.id}, 'active')">🗑️</button>
-                    </td>
-                `;
-            } else {
-                tr.innerHTML = `
-                    <td><strong>${row.name}</strong></td>
-                    <td><span class="badge status-Ускорено">${row.position}</span></td>
-                    <td>${row.electro_level}</td>
-                    <td>${row.destination || '-'}</td>
-                    <td>${row.reason || '-'}</td>
-                    <td class="table-actions">
-                        <button onclick="deleteAllianceMember(${row.id}, 'departed')">🗑️</button>
-                    </td>
-                `;
-            }
-            tbody.appendChild(tr);
-        });
-
-    } catch (error) {
-        console.error("Ошибка загрузки союзников:", error);
-        tbody.innerHTML = `<tr><td colspan="6" style="color:red;">Ошибка: ${error.message}</td></tr>`;
-    }
-};
-
 // --- УПРАВЛЕНИЕ СОЮЗНИКАМИ ---
 
-// 1. Загрузка таблицы
 // 1. Загрузка таблицы
 window.loadAlliance = async function() {
     const mode = document.querySelector('input[name="alliance-mode"]:checked').value;
@@ -1056,50 +993,6 @@ window.confirmDelete = async function() {
         showToast("Удален навсегда");
     } catch (error) { alert("Ошибка: " + error.message); }
 };
-
-// 5. Удаление / Перенос
-window.deleteAllianceMember = async function(id, table, name = '') {
-    if (table === 'alliance') {
-        document.getElementById('departure-id').value = id;
-        document.getElementById('departure-name').textContent = name;
-        document.getElementById('departure-info').value = '';
-        document.getElementById('departure-modal').classList.add('active');
-    } else {
-        document.getElementById('delete-id').value = id;
-        document.getElementById('delete-name').textContent = name;
-        document.getElementById('delete-modal').classList.add('active');
-    }
-};
-
-// 6. Вспомогательные функции для модалок
-window.closeAllianceModal = function() { document.getElementById('alliance-modal').classList.remove('active'); };
-window.closeDepartureModal = function() { document.getElementById('departure-modal').classList.remove('active'); };
-window.closeDeleteModal = function() { document.getElementById('delete-modal').classList.remove('active'); };
-
-window.confirmDeparture = async function() {
-    const id = document.getElementById('departure-id').value;
-    const info = document.getElementById('departure-info').value.trim();
-    try {
-        const { data: member } = await db.from('alliance').select('*').eq('id', id).single();
-        if (!member) return;
-        await db.from('departed').insert([{ name: member.name, position: 'R0', electro_level: member.electro_level, departure_info: info || null }]);
-        await db.from('alliance').delete().eq('id', id);
-        closeDepartureModal();
-        loadAlliance();
-        showToast("Перенесен в ушедшие");
-    } catch (error) { alert("Ошибка: " + error.message); }
-};
-
-window.confirmDelete = async function() {
-    const id = document.getElementById('delete-id').value;
-    try {
-        await db.from('departed').delete().eq('id', id);
-        closeDeleteModal();
-        loadAlliance();
-        showToast("Удален навсегда");
-    } catch (error) { alert("Ошибка: " + error.message); }
-};
-
 
 init();
 
