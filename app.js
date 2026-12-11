@@ -891,7 +891,7 @@ window.loadAlliance = async function() {
                     <td>${row.buffs_usage || '-'}</td>
                     <td class="table-actions">
                         <button onclick="openEditModal(${row.id}, 'alliance')">✏️</button>
-                        <button onclick="deleteAllianceMember(${row.id}, 'departed', '${row.name.replace(/'/g, "\\'")}')">🗑️</button>
+                        <button onclick="deleteAllianceMember(${row.id}, 'departed')">🗑️</button>
                     </td>
                 `;
             } else {
