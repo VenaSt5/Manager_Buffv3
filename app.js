@@ -816,7 +816,12 @@ window.loadAlliance = async function() {
         }
 
         const countEl = document.getElementById('alliance-count');
+        const countLabel = document.getElementById('alliance-count-label');
+        
         if (countEl) countEl.textContent = data.length;
+        if (countLabel) {
+            countLabel.textContent = (mode === 'active') ? 'союзников' : 'ушедших';
+        }
 
         tbody.innerHTML = '';
         if (data.length === 0) {
