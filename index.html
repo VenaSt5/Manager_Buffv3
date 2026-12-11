@@ -18,6 +18,7 @@
         <nav class="tabs-nav">
             <button class="tab-btn active" onclick="switchTab('manager')">Менеджер</button>
             <button class="tab-btn" onclick="switchTab('stats')">Статистика</button>
+            <button class="tab-btn" onclick="switchTab('alliance')">Союзники</button>
         </nav>
 
         <!-- Вкладка 1: Менеджер -->
@@ -160,6 +161,31 @@
                 <ol id="top-recipients-list" class="top-list">
                     <li>Загрузка...</li>
                 </ol>
+            </div>
+        </main>
+
+            <!-- Вкладка 3: Союзники -->
+        <main id="tab-alliance" class="tab-content">
+            <div class="alliance-header">
+                <h2>Справочник союзников</h2>
+                <div class="radio-group" style="margin-bottom: 15px;">
+                    <label class="radio-btn">
+                        <input type="radio" name="alliance-mode" value="active" checked onchange="loadAlliance()">
+                        <span>Действующие</span>
+                    </label>
+                    <label class="radio-btn">
+                        <input type="radio" name="alliance-mode" value="departed" onchange="loadAlliance()">
+                        <span>Ушедшие</span>
+                    </label>
+                </div>
+                <button class="primary-btn" onclick="addAllianceMember()" style="max-width: 200px;">+ Добавить</button>
+            </div>
+
+            <div class="table-container">
+                <table id="alliance-table">
+                    <thead id="alliance-thead"></thead>
+                    <tbody id="alliance-tbody"></tbody>
+                </table>
             </div>
         </main>
 

@@ -689,6 +689,9 @@ window.switchTab = function(tabId) {
         // Если нужно, чтобы при возврате обновлялась очередь
         loadQueue(); 
     }
+        if (tabId === 'alliance') {
+        loadAlliance(); 
+    }
 };
 
 async function loadStats() {
@@ -788,6 +791,125 @@ async function loadStats() {
         alert("Не удалось загрузить статистику: " + error.message);
     }
 }
+
+// --- ЛОГИКА ДЛЯ СОЮЗНИКОВ ---
+
+// Загрузка таблицы (вызывается при переключении вкладки и радио-кнопок)
+window.loadAlliance = async function() {
+    const mode = document.querySelector('input[name="alliance-mode"]:checked').value;
+    const thead = document.getElementById('alliance-thead');
+    const tbody = document.getElementById('alliance-tbody');
+
+    try {
+        let data = [];
+        if (mode === 'active') {
+            const { data: res } = await db.from('alliance').select('*').order('name');
+            data = res || [];
+            thead.innerHTML = `<tr><th>Ник</th><th>Позиция</th><th>Электро</th><th>Спец. отряд (%)</th><th>Использование бафов</th><th>Действия</th></tr>`;
+        } else {
+            const { data: res } = await db.from('departed').select('*').order('name');
+            data = res || [];
+            thead.innerHTML = `<tr><th>Ник</th><th>Позиция</th><th>Электро</th><th>Куда ушел</th><th>Причина</th><th>Действия</th></tr>`;
+        }
+
+        tbody.innerHTML = '';
+        if (data.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;">Нет данных</td></tr>`;
+            return;
+        }
+
+        data.forEach(row => {
+            const tr = document.createElement('tr');
+            
+            if (mode === 'active') {
+                tr.innerHTML = `
+                    <td><strong>${row.name}</strong></td>
+                    <td><span class="badge status-Вработе">${row.position}</span></td>
+                    <td>${row.electro_level}</td>
+                    <td>${row.special_forces}%</td>
+                    <td>${row.buffs_usage}</td>
+                    <td class="table-actions">
+                        <button onclick="editAllianceMember(${row.id}, 'active')">✏️</button>
+                        <button onclick="deleteAllianceMember(${row.id}, 'active')">🗑️</button>
+                    </td>
+                `;
+            } else {
+                tr.innerHTML = `
+                    <td><strong>${row.name}</strong></td>
+                    <td><span class="badge status-Ускорено">${row.position}</span></td>
+                    <td>${row.electro_level}</td>
+                    <td>${row.destination || '-'}</td>
+                    <td>${row.reason || '-'}</td>
+                    <td class="table-actions">
+                        <button onclick="deleteAllianceMember(${row.id}, 'departed')">🗑️</button>
+                    </td>
+                `;
+            }
+            tbody.appendChild(tr);
+        });
+
+    } catch (error) {
+        console.error("Ошибка загрузки союзников:", error);
+        tbody.innerHTML = `<tr><td colspan="6" style="color:red;">Ошибка: ${error.message}</td></tr>`;
+    }
+};
+
+// Добавление союзника
+window.addAllianceMember = async function() {
+    const mode = document.querySelector('input[name="alliance-mode"]:checked').value;
+    
+    const name = prompt("Введите ник игрока:");
+    if (!name) return;
+
+    if (mode === 'active') {
+        const position = prompt("Позиция (R5, R4, R3, R2, R1, R0):", "R1");
+        const electro = prompt("Уровень электро (число):", "1");
+        const special = prompt("Спец. отряд (проценты 0-100):", "0");
+        const buffs = prompt("Использование бафов (знает, использует, не использует, боевое здание, не отвечает, редко заходит):", "знает");
+
+        await db.from('alliance').insert([{
+            name: name, position: position, electro_level: parseInt(electro) || 1, 
+            special_forces: parseInt(special) || 0, buffs_usage: buffs
+        }]);
+    } else {
+        const electro = prompt("Уровень электро:", "1");
+        const destination = prompt("Куда ушел (альянс/сервер):");
+        const reason = prompt("Причина ухода:");
+
+        await db.from('departed').insert([{
+            name: name, electro_level: parseInt(electro) || 1, 
+            destination: destination, reason: reason
+        }]);
+    }
+    loadAlliance();
+};
+
+// Редактирование союзника
+window.editAllianceMember = async function(id, table) {
+    const { data: res } = await db.from(table).select('*').eq('id', id).single();
+    if (!res) return;
+
+    const name = prompt("Ник:", res.name);
+    if (!name) return;
+    const position = prompt("Позиция:", res.position);
+    const electro = prompt("Уровень электро:", res.electro_level);
+    const special = prompt("Спец. отряд (%):", res.special_forces);
+    const buffs = prompt("Использование бафов:", res.buffs_usage);
+
+    await db.from(table).update({
+        name: name, position: position, electro_level: parseInt(electro), 
+        special_forces: parseInt(special), buffs_usage: buffs
+    }).eq('id', id);
+
+    loadAlliance();
+};
+
+// Удаление
+window.deleteAllianceMember = async function(id, table) {
+    if (!confirm("Удалить эту запись?")) return;
+    await db.from(table).delete().eq('id', id);
+    loadAlliance();
+};
 
 
 init();
