@@ -946,14 +946,15 @@ window.openEditModal = async function(id, table) {
     document.getElementById('modal-name').value = res.name || '';
     document.getElementById('modal-electro').value = res.electro_level || '';
     
-    if (table === 'alliance') {
-        document.getElementById('active-fields').style.display = 'block';
-        document.getElementById('modal-position').value = res.position || 'R1';
-        document.getElementById('modal-special').value = res.special_forces || 0;
-        document.getElementById('modal-buffs').value = res.buffs_usage || 'знает';
-    } else {
-        document.getElementById('active-fields').style.display = 'none';
-    }
+    // Всегда показываем все поля (и для действующих, и для ушедших)
+    document.getElementById('active-fields').style.display = 'block';
+    
+    document.getElementById('modal-position').value = res.position || (table === 'alliance' ? 'R1' : 'R0');
+    document.getElementById('modal-special').value = res.special_forces || 0;
+    document.getElementById('modal-buffs').value = res.buffs_usage || 'знает';
+
+    // Если это ушедший, мы можем добавить поле для ввода информации об уходе прямо в модалку. 
+    // Но пока оставим prompt при сохранении (см. ниже).
 
     document.getElementById('alliance-modal').classList.add('active');
 };
@@ -973,13 +974,16 @@ window.saveAllianceMember = async function() {
             const departureInfo = prompt("Информация об уходе:", currentInfo || '');
             
             const dataToSave = {
-                name: name, position: 'R0', electro_level: document.getElementById('modal-electro').value.trim() || null,
-                departure_info: departureInfo || null
+                name: name, 
+                position: document.getElementById('modal-position').value, // Теперь можно менять
+                electro_level: document.getElementById('modal-electro').value.trim() || null,
+                departure_info: departureInfo || null,
+                // Добавляем поля, если они есть в таблице departed (у нас их нет, поэтому пропускаем)
             };
             if (id) await db.from('departed').update(dataToSave).eq('id', id);
             else await db.from('departed').insert([dataToSave]);
         } else {
-            // Для действующих
+            // Для действующих (как было)
             const dataToSave = {
                 name: name, position: document.getElementById('modal-position').value,
                 electro_level: document.getElementById('modal-electro').value.trim() || null,
