@@ -247,6 +247,19 @@
                     </select>
                 </div>
 
+                <!-- НОВЫЙ БЛОК ДЛЯ УШЕДШИХ -->
+                <div id="departed-fields" style="display: none;">
+                    <label>Позиция</label>
+                    <select id="departed-position">
+                        <option value="R0" selected>R0</option>
+                    </select>
+                    
+                    <label>Уровень электро</label>
+                    <input type="text" id="departed-electro">
+                    
+                    <label>Информация об уходе</label>
+                    <input type="text" id="departed-info" placeholder="Куда ушел и почему">
+                </div>
                 <div class="modal-actions">
                     <button type="button" class="btn-cancel" onclick="closeAllianceModal()">Отмена</button>
                     <button type="submit" class="btn-save">Сохранить</button>

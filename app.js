@@ -865,13 +865,21 @@ window.openAddModal = function() {
     document.getElementById('modal-mode').value = mode;
     document.getElementById('modal-title').textContent = mode === 'active' ? 'Добавить союзника' : 'Добавить ушедшего';
     document.getElementById('modal-name').value = '';
-    document.getElementById('modal-position').value = mode === 'active' ? 'R1' : 'R0';
-    document.getElementById('modal-electro').value = '';
-    document.getElementById('modal-special').value = '0';
-    document.getElementById('modal-buffs').value = 'знает';
     
-    // Скрываем/показываем поля в зависимости от вкладки
-    document.getElementById('active-fields').style.display = mode === 'active' ? 'block' : 'none';
+    // Переключаем блоки
+    if (mode === 'active') {
+        document.getElementById('active-fields').style.display = 'block';
+        document.getElementById('departed-fields').style.display = 'none';
+        document.getElementById('modal-position').value = 'R1';
+        document.getElementById('modal-electro').value = '';
+        document.getElementById('modal-special').value = '0';
+        document.getElementById('modal-buffs').value = '';
+    } else {
+        document.getElementById('active-fields').style.display = 'none';
+        document.getElementById('departed-fields').style.display = 'block';
+        document.getElementById('departed-electro').value = '';
+        document.getElementById('departed-info').value = '';
+    }
     
     document.getElementById('alliance-modal').classList.add('active');
 };
@@ -885,15 +893,25 @@ window.openEditModal = async function(id, table) {
     document.getElementById('modal-mode').value = table;
     document.getElementById('modal-title').textContent = table === 'alliance' ? 'Редактировать' : 'Редактировать ушедшего';
     document.getElementById('modal-name').value = res.name || '';
-    document.getElementById('modal-electro').value = res.electro_level || '';
     
-    // Показываем блок с полями
-    document.getElementById('active-fields').style.display = 'block';
-    
-    // Заполняем поля (даже если их нет в базе, они будут пустыми)
-    document.getElementById('modal-position').value = res.position || (table === 'alliance' ? 'R1' : 'R0');
-    document.getElementById('modal-special').value = res.special_forces || 0;
-    document.getElementById('modal-buffs').value = res.buffs_usage || 'знает';
+    if (table === 'alliance') {
+        // Для действующих
+        document.getElementById('active-fields').style.display = 'block';
+        document.getElementById('departed-fields').style.display = 'none';
+        
+        document.getElementById('modal-position').value = res.position || 'R1';
+        document.getElementById('modal-electro').value = res.electro_level || '';
+        document.getElementById('modal-special').value = res.special_forces || 0;
+        document.getElementById('modal-buffs').value = res.buffs_usage || '';
+    } else {
+        // Для ушедших
+        document.getElementById('active-fields').style.display = 'none';
+        document.getElementById('departed-fields').style.display = 'block';
+        
+        document.getElementById('departed-position').value = 'R0'; // Только R0
+        document.getElementById('departed-electro').value = res.electro_level || '';
+        document.getElementById('departed-info').value = res.departure_info || '';
+    }
 
     document.getElementById('alliance-modal').classList.add('active');
 };
@@ -908,16 +926,12 @@ window.saveAllianceMember = async function() {
 
     try {
         if (mode === 'departed') {
-            // Для ушедших
-            const currentInfo = id ? (await db.from('departed').select('departure_info').eq('id', id).single()).data?.departure_info : '';
-            const departureInfo = prompt("Информация об уходе:", currentInfo || '');
-            
-            // В таблице departed НЕТ полей special_forces и buffs_usage, поэтому не отправляем их
+            // Берем данные из полей ДЛЯ УШЕДШИХ
             const dataToSave = {
                 name: name, 
-                position: document.getElementById('modal-position').value,
-                electro_level: document.getElementById('modal-electro').value.trim() || null,
-                departure_info: departureInfo || null
+                position: 'R0', 
+                electro_level: document.getElementById('departed-electro').value.trim() || null,
+                departure_info: document.getElementById('departed-info').value.trim() || null
             };
             
             if (id) {
@@ -926,7 +940,7 @@ window.saveAllianceMember = async function() {
                 await db.from('departed').insert([dataToSave]);
             }
         } else {
-            // Для действующих
+            // Берем данные из полей ДЛЯ ДЕЙСТВУЮЩИХ
             const dataToSave = {
                 name: name, 
                 position: document.getElementById('modal-position').value,
@@ -993,6 +1007,20 @@ window.confirmDelete = async function() {
         showToast("Удален навсегда");
     } catch (error) { alert("Ошибка: " + error.message); }
 };
+
+// Включаем сохранение по Enter для модального окна союзников
+document.addEventListener('DOMContentLoaded', () => {
+    const modal = document.getElementById('alliance-modal');
+    if (modal) {
+        modal.addEventListener('keydown', (e) => {
+            // Если нажали Enter и это не кнопка (чтобы не было двойного нажатия)
+            if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
+                e.preventDefault(); // Отменяем стандартное поведение
+                saveAllianceMember(); // Вызываем функцию сохранения
+            }
+        });
+    }
+});
 
 init();
 
