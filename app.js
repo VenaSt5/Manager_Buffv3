@@ -989,7 +989,7 @@ window.saveAllianceMember = async function() {
     }
 };
 
-window.deleteAllianceMember = async function(id, table) {
+window.deleteAllianceMember = async function(id, table, playerName = '') {
     if (table === 'alliance') {
         // Открываем модалку для ушедших
         const { data: member, error } = await db.from('alliance').select('*').eq('id', id).single();
@@ -1001,7 +1001,9 @@ window.deleteAllianceMember = async function(id, table) {
         document.getElementById('departure-modal').classList.add('active');
     } else {
         // Если удаляем из таблицы ушедших, просто удаляем навсегда
-        if (!confirm(`Удалить ${arguments[2] || 'этого игрока'} навсегда из таблицы ушедших?`)) return;
+        const nameToDelete = playerName || 'этого игрока';
+        if (!confirm(`Удалить ${nameToDelete} навсегда из таблицы ушедших?`)) return;
+        
         await db.from('departed').delete().eq('id', id);
         loadAlliance();
     }
