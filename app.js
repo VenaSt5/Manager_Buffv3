@@ -901,6 +901,7 @@ window.loadAlliance = async function() {
                     <td>${row.electro_level}</td>
                     <td>${row.departure_info || '-'}</td>
                     <td class="table-actions">
+                        <button onclick="openEditModal(${row.id}, 'departed')">✏️</button>
                         <button onclick="deleteAllianceMember(${row.id}, 'departed', '${row.name.replace(/'/g, "\\'")}')">🗑️</button>
                     </td>
                 `;
@@ -930,21 +931,35 @@ window.openAddModal = function() {
 
 window.openEditModal = async function(id, table) {
     const { data: res, error } = await db.from(table).select('*').eq('id', id).single();
-    if (error || !res) {
-        alert("Не удалось загрузить данные.");
-        return;
-    }
+    if (error || !res) { alert("Не удалось загрузить данные."); return; }
 
     document.getElementById('modal-id').value = id;
     document.getElementById('modal-mode').value = table;
-    document.getElementById('modal-title').textContent = 'Редактировать союзника';
+    document.getElementById('modal-title').textContent = table === 'alliance' ? 'Редактировать союзника' : 'Редактировать ушедшего';
     
     document.getElementById('modal-name').value = res.name || '';
-    document.getElementById('modal-position').value = res.position || 'R1';
-    document.getElementById('modal-electro').value = res.electro_level || 1;
-    document.getElementById('modal-special').value = res.special_forces || 0;
-    document.getElementById('modal-buffs').value = res.buffs_usage || 'знает';
-
+    
+    if (table === 'departed') {
+        // Для ушедших скрываем ненужные поля и показываем информацию об уходе
+        document.getElementById('modal-position').value = 'R0';
+        document.getElementById('modal-position').disabled = true;
+        document.getElementById('modal-special').value = '0';
+        document.getElementById('modal-special').parentElement.style.display = 'none'; // скрываем поле спец. отряда
+        document.getElementById('modal-buffs').value = 'знает';
+        document.getElementById('modal-buffs').parentElement.style.display = 'none'; // скрываем поле бафов
+        // Для информации об уходе можно использовать prompt или добавить поле в модалку. 
+        // Пока просто подставим electro_level, а информацию об уходе попросим при сохранении.
+    } else {
+        // Для действующих возвращаем все как было
+        document.getElementById('modal-position').disabled = false;
+        document.getElementById('modal-position').value = res.position || 'R1';
+        document.getElementById('modal-special').parentElement.style.display = 'block';
+        document.getElementById('modal-buffs').parentElement.style.display = 'block';
+        document.getElementById('modal-special').value = res.special_forces || 0;
+        document.getElementById('modal-buffs').value = res.buffs_usage || 'знает';
+    }
+    
+    document.getElementById('modal-electro').value = res.electro_level || '';
     document.getElementById('alliance-modal').classList.add('active');
 };
 
@@ -954,33 +969,45 @@ window.closeAllianceModal = function() {
 
 window.saveAllianceMember = async function() {
     const id = document.getElementById('modal-id').value;
-    const table = document.getElementById('modal-mode').value;
+    const mode = document.getElementById('modal-mode').value;
     const name = document.getElementById('modal-name').value.trim();
     
     if (!name) { alert("Введите ник!"); return; }
 
-    const dataToSave = {
-        name: name,
-        position: document.getElementById('modal-position').value,
-        electro_level: document.getElementById('modal-electro').value.trim() || null,
-        special_forces: parseInt(document.getElementById('modal-special').value) || 0,
-        buffs_usage: document.getElementById('modal-buffs').value
-    };
-
     try {
-        if (id) {
-            // Редактирование существующего
-            await db.from(table).update(dataToSave).eq('id', id);
-        } else {
-            // Добавление нового. Ищем максимальный sort_order, чтобы встать в конец
-            const { data: maxOrderData } = await db.from(table).select('sort_order').order('sort_order', { ascending: false }).limit(1);
-            let nextOrder = 1;
-            if (maxOrderData && maxOrderData.length > 0 && maxOrderData[0].sort_order !== null) {
-                nextOrder = maxOrderData[0].sort_order + 1;
-            }
+        if (mode === 'departed') {
+            // Для ушедших спрашиваем только инфу об уходе
+            const currentInfo = (await db.from('departed').select('departure_info').eq('id', id).single()).data?.departure_info || '';
+            const departureInfo = prompt("Информация об уходе:", currentInfo);
             
-            dataToSave.sort_order = nextOrder; // Добавляем поле перед сохранением
-            await db.from(table).insert([dataToSave]);
+            const dataToSave = {
+                name: name,
+                position: 'R0',
+                electro_level: document.getElementById('modal-electro').value.trim() || null,
+                departure_info: departureInfo || null
+            };
+
+            await db.from('departed').update(dataToSave).eq('id', id);
+        } else {
+            const dataToSave = {
+                name: name,
+                position: document.getElementById('modal-position').value,
+                electro_level: document.getElementById('modal-electro').value.trim() || null,
+                special_forces: parseInt(document.getElementById('modal-special').value) || 0,
+                buffs_usage: document.getElementById('modal-buffs').value
+            };
+
+            if (id) {
+                await db.from('alliance').update(dataToSave).eq('id', id);
+            } else {
+                const { data: maxOrderData } = await db.from('alliance').select('sort_order').order('sort_order', { ascending: false }).limit(1);
+                let nextOrder = 1;
+                if (maxOrderData && maxOrderData.length > 0 && maxOrderData[0].sort_order !== null) {
+                    nextOrder = maxOrderData[0].sort_order + 1;
+                }
+                dataToSave.sort_order = nextOrder;
+                await db.from('alliance').insert([dataToSave]);
+            }
         }
         closeAllianceModal();
         loadAlliance();
@@ -990,37 +1017,36 @@ window.saveAllianceMember = async function() {
 };
 
 window.deleteAllianceMember = async function(id, table, playerName = '') {
-    // Если удаляем из ДЕЙСТВУЮЩИХ (перенос в ушедшие)
     if (table === 'alliance') {
-        try {
-            const { data: member, error } = await db.from('alliance').select('*').eq('id', id).single();
-            if (error || !member) { 
-                alert("Ошибка: не удалось найти игрока в базе."); 
-                return; 
-            }
+        // Перенос в ушедшие (через модалку)
+        const { data: member, error } = await db.from('alliance').select('*').eq('id', id).single();
+        if (error || !member) { alert("Ошибка загрузки"); return; }
+        document.getElementById('departure-id').value = id;
+        document.getElementById('departure-name').textContent = member.name;
+        document.getElementById('departure-info').value = '';
+        document.getElementById('departure-modal').classList.add('active');
+    } else {
+        // Удаление навсегда из ушедших (через новую модалку)
+        document.getElementById('delete-id').value = id;
+        document.getElementById('delete-name').textContent = playerName;
+        document.getElementById('delete-modal').classList.add('active');
+    }
+};
 
-            // Заполняем и открываем модальное окно
-            document.getElementById('departure-id').value = id;
-            document.getElementById('departure-name').textContent = member.name;
-            document.getElementById('departure-info').value = '';
-            document.getElementById('departure-modal').classList.add('active');
-            
-        } catch (err) {
-            console.error(err);
-            alert("Ошибка при открытии формы.");
-        }
-    } 
-    // Если удаляем из УШЕДШИХ (удаление навсегда)
-    else if (table === 'departed') {
-        if (!confirm(`Удалить ${playerName} навсегда из таблицы ушедших?`)) return;
-        
-        try {
-            await db.from('departed').delete().eq('id', id);
-            loadAlliance();
-            showToast("Запись удалена навсегда");
-        } catch (error) {
-            alert("Ошибка удаления: " + error.message);
-        }
+// Функции для новой модалки
+window.closeDeleteModal = function() {
+    document.getElementById('delete-modal').classList.remove('active');
+};
+
+window.confirmDelete = async function() {
+    const id = document.getElementById('delete-id').value;
+    try {
+        await db.from('departed').delete().eq('id', id);
+        closeDeleteModal();
+        loadAlliance();
+        showToast("Запись удалена навсегда");
+    } catch (error) {
+        alert("Ошибка: " + error.message);
     }
 };
 
