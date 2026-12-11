@@ -864,21 +864,21 @@ window.loadAlliance = async function() {
     try {
         let data = [];
         if (mode === 'active') {
-            const { data: res } = await db.from('alliance').select('*').order('name');
+            const { data: res } = await db.from('alliance').select('*').order('sort_order', { ascending: true });
             data = res || [];
             thead.innerHTML = `<tr><th>Ник</th><th>Позиция</th><th>Электро</th><th>Спец. отряд (%)</th><th>Использование бафов</th><th>Действия</th></tr>`;
         } else {
             const { data: res } = await db.from('departed').select('*').order('name');
             data = res || [];
-            thead.innerHTML = `<tr><th>Ник</th><th>Позиция</th><th>Электро</th><th>Куда ушел</th><th>Причина</th><th>Действия</th></tr>`;
-        }
+            thead.innerHTML = `<tr><th>Ник</th><th>Позиция</th><th>Электро</th><th>Информация об уходе</th><th>Действия</th></tr>`;        }
 
         tbody.innerHTML = '';
         if (data.length === 0) {
             tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;">Нет данных</td></tr>`;
             return;
         }
-
+        // Обновляем счетчик
+        document.getElementById('alliance-count').textContent = data.length;
         data.forEach(row => {
             const tr = document.createElement('tr');
             
@@ -886,9 +886,9 @@ window.loadAlliance = async function() {
                 tr.innerHTML = `
                     <td><strong>${row.name}</strong></td>
                     <td><span class="badge status-Вработе">${row.position}</span></td>
-                    <td>${row.electro_level}</td>
+                    <td>${row.electro_level || '-'}</td>
                     <td>${row.special_forces}%</td>
-                    <td>${row.buffs_usage}</td>
+                    <td>${row.buffs_usage || '-'}</td>
                     <td class="table-actions">
                         <button onclick="openEditModal(${row.id}, 'alliance')">✏️</button>
                         <button onclick="deleteAllianceMember(${row.id}, 'alliance')">🗑️</button>
@@ -899,8 +899,7 @@ window.loadAlliance = async function() {
                     <td><strong>${row.name}</strong></td>
                     <td><span class="badge status-Ускорено">${row.position}</span></td>
                     <td>${row.electro_level}</td>
-                    <td>${row.destination || '-'}</td>
-                    <td>${row.reason || '-'}</td>
+                    <td>${row.departure_info || '-'}</td>
                     <td class="table-actions">
                         <button onclick="deleteAllianceMember(${row.id}, 'departed')">🗑️</button>
                     </td>
@@ -911,7 +910,7 @@ window.loadAlliance = async function() {
 
     } catch (error) {
         console.error("Ошибка загрузки союзников:", error);
-        tbody.innerHTML = `<tr><td colspan="6" style="color:red;">Ошибка: ${error.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" style="color:red;">Ошибка: ${error.message}</td></tr>`;
     }
 };
 
@@ -922,9 +921,9 @@ window.openAddModal = function() {
     
     document.getElementById('modal-name').value = '';
     document.getElementById('modal-position').value = 'R1';
-    document.getElementById('modal-electro').value = '1';
+    document.getElementById('modal-electro').value = '';
     document.getElementById('modal-special').value = '0';
-    document.getElementById('modal-buffs').value = 'знает';
+    document.getElementById('modal-buffs').value = '';
     
     document.getElementById('alliance-modal').classList.add('active');
 };
@@ -963,15 +962,24 @@ window.saveAllianceMember = async function() {
     const dataToSave = {
         name: name,
         position: document.getElementById('modal-position').value,
-        electro_level: parseInt(document.getElementById('modal-electro').value) || 1,
+        electro_level: document.getElementById('modal-electro').value.trim() || null,
         special_forces: parseInt(document.getElementById('modal-special').value) || 0,
         buffs_usage: document.getElementById('modal-buffs').value
     };
 
     try {
         if (id) {
+            // Редактирование существующего
             await db.from(table).update(dataToSave).eq('id', id);
         } else {
+            // Добавление нового. Ищем максимальный sort_order, чтобы встать в конец
+            const { data: maxOrderData } = await db.from(table).select('sort_order').order('sort_order', { ascending: false }).limit(1);
+            let nextOrder = 1;
+            if (maxOrderData && maxOrderData.length > 0 && maxOrderData[0].sort_order !== null) {
+                nextOrder = maxOrderData[0].sort_order + 1;
+            }
+            
+            dataToSave.sort_order = nextOrder; // Добавляем поле перед сохранением
             await db.from(table).insert([dataToSave]);
         }
         closeAllianceModal();
@@ -982,9 +990,37 @@ window.saveAllianceMember = async function() {
 };
 
 window.deleteAllianceMember = async function(id, table) {
-    if (!confirm("Удалить эту запись?")) return;
-    await db.from(table).delete().eq('id', id);
-    loadAlliance();
+    if (!confirm("Вы уверены, что хотите удалить этого союзника? Он переместится в раздел 'Ушедшие'.")) return;
+
+    try {
+        if (table === 'alliance') {
+            // 1. Получаем данные удаляемого союзника
+            const { data: member, error: fetchErr } = await db.from('alliance').select('*').eq('id', id).single();
+            if (fetchErr || !member) throw new Error("Не удалось найти союзника");
+
+            // 2. Спрашиваем причину и куда ушел (можно оставить пустым)
+            const departureInfo = prompt("Информация об уходе (куда ушел и почему):", "");
+
+            // 3. Добавляем в таблицу departed
+            await db.from('departed').insert([{
+                name: member.name,
+                position: 'R0',
+                electro_level: member.electro_level,
+                departure_info: departureInfo || null
+            }]);
+        }
+
+        // 4. Удаляем из исходной таблицы (или из departed, если удаляем оттуда)
+        await db.from(table).delete().eq('id', id);
+        
+        // 5. Обновляем таблицу
+        loadAlliance();
+        showToast("Союзник перемещен в 'Ушедшие'");
+
+    } catch (error) {
+        console.error("Ошибка при удалении:", error);
+        alert("Ошибка: " + error.message);
+    }
 };
 
 
