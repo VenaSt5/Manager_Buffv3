@@ -868,7 +868,7 @@ window.loadAlliance = async function() {
             data = res || [];
             thead.innerHTML = `<tr><th>Ник</th><th>Позиция</th><th>Электро</th><th>Спец. отряд (%)</th><th>Использование бафов</th><th>Действия</th></tr>`;
         } else {
-            const { data: res } = await db.from('departed').select('*').order('name');
+            const { data: res } = await db.from('departed').select('*').order('id', { ascending: true });
             data = res || [];
             thead.innerHTML = `<tr><th>Ник</th><th>Позиция</th><th>Электро</th><th>Информация об уходе</th><th>Действия</th></tr>`;        }
 
@@ -891,7 +891,7 @@ window.loadAlliance = async function() {
                     <td>${row.buffs_usage || '-'}</td>
                     <td class="table-actions">
                         <button onclick="openEditModal(${row.id}, 'alliance')">✏️</button>
-                        <button onclick="deleteAllianceMember(${row.id}, 'alliance')">🗑️</button>
+                        <button onclick="deleteAllianceMember(${row.id}, 'departed', '${row.name.replace(/'/g, "\\'")}')">🗑️</button>
                     </td>
                 `;
             } else {
@@ -901,7 +901,7 @@ window.loadAlliance = async function() {
                     <td>${row.electro_level}</td>
                     <td>${row.departure_info || '-'}</td>
                     <td class="table-actions">
-                        <button onclick="deleteAllianceMember(${row.id}, 'departed')">🗑️</button>
+                        <button onclick="deleteAllianceMember(${row.id}, 'departed', '${row.name.replace(/'/g, "\\'")}')">🗑️</button>
                     </td>
                 `;
             }
@@ -990,35 +990,51 @@ window.saveAllianceMember = async function() {
 };
 
 window.deleteAllianceMember = async function(id, table) {
-    if (!confirm("Вы уверены, что хотите удалить этого союзника? Он переместится в раздел 'Ушедшие'.")) return;
+    if (table === 'alliance') {
+        // Открываем модалку для ушедших
+        const { data: member, error } = await db.from('alliance').select('*').eq('id', id).single();
+        if (error || !member) { alert("Ошибка загрузки данных"); return; }
 
-    try {
-        if (table === 'alliance') {
-            // 1. Получаем данные удаляемого союзника
-            const { data: member, error: fetchErr } = await db.from('alliance').select('*').eq('id', id).single();
-            if (fetchErr || !member) throw new Error("Не удалось найти союзника");
-
-            // 2. Спрашиваем причину и куда ушел (можно оставить пустым)
-            const departureInfo = prompt("Информация об уходе (куда ушел и почему):", "");
-
-            // 3. Добавляем в таблицу departed
-            await db.from('departed').insert([{
-                name: member.name,
-                position: 'R0',
-                electro_level: member.electro_level,
-                departure_info: departureInfo || null
-            }]);
-        }
-
-        // 4. Удаляем из исходной таблицы (или из departed, если удаляем оттуда)
-        await db.from(table).delete().eq('id', id);
-        
-        // 5. Обновляем таблицу
+        document.getElementById('departure-id').value = id;
+        document.getElementById('departure-name').textContent = member.name;
+        document.getElementById('departure-info').value = '';
+        document.getElementById('departure-modal').classList.add('active');
+    } else {
+        // Если удаляем из таблицы ушедших, просто удаляем навсегда
+        if (!confirm(`Удалить ${arguments[2] || 'этого игрока'} навсегда из таблицы ушедших?`)) return;
+        await db.from('departed').delete().eq('id', id);
         loadAlliance();
-        showToast("Союзник перемещен в 'Ушедшие'");
+    }
+};
 
+window.closeDepartureModal = function() {
+    document.getElementById('departure-modal').classList.remove('active');
+};
+
+window.confirmDeparture = async function() {
+    const id = document.getElementById('departure-id').value;
+    const info = document.getElementById('departure-info').value.trim();
+    
+    try {
+        // 1. Берем данные из alliance
+        const { data: member } = await db.from('alliance').select('*').eq('id', id).single();
+        if (!member) return;
+
+        // 2. Вставляем в departed
+        await db.from('departed').insert([{
+            name: member.name,
+            position: 'R0',
+            electro_level: member.electro_level,
+            departure_info: info || null
+        }]);
+
+        // 3. Удаляем из alliance
+        await db.from('alliance').delete().eq('id', id);
+
+        closeDepartureModal();
+        loadAlliance(); // Обновляем таблицу
+        showToast("Союзник перемещен в 'Ушедшие'");
     } catch (error) {
-        console.error("Ошибка при удалении:", error);
         alert("Ошибка: " + error.message);
     }
 };

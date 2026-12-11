@@ -251,6 +251,22 @@
         </div>
     </div>
 
+    <!-- Модальное окно для ухода -->
+    <div id="departure-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h3>Переместить в ушедшие</h3>
+            <input type="hidden" id="departure-id">
+            <p style="margin-bottom: 10px; font-size: 0.9rem;">Вы уверены, что <strong id="departure-name"></strong> ушел из союза?</p>
+            
+            <label>Информация об уходе (куда и почему)</label>
+            <input type="text" id="departure-info" placeholder="Например: Ушел в VIV, из-за конфликта">
+            
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeDepartureModal()">Отмена</button>
+                <button class="btn-save" style="background: #ef4444;" onclick="confirmDeparture()">Удалить и перенести</button>
+            </div>
+        </div>
+    </div>
 
     <script src="app.js"></script>
 </body>
