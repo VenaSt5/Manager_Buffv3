@@ -857,10 +857,14 @@ window.loadAlliance = async function() {
 // --- УПРАВЛЕНИЕ СОЮЗНИКАМИ ---
 
 // 1. Загрузка таблицы
+// 1. Загрузка таблицы
 window.loadAlliance = async function() {
     const mode = document.querySelector('input[name="alliance-mode"]:checked').value;
     const thead = document.getElementById('alliance-thead');
     const tbody = document.getElementById('alliance-tbody');
+
+    // Показываем загрузку
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 20px;">Загрузка...</td></tr>';
 
     try {
         let data = [];
@@ -874,7 +878,6 @@ window.loadAlliance = async function() {
             thead.innerHTML = `<tr><th>Ник</th><th>Позиция</th><th>Электро</th><th>Информация об уходе</th><th>Действия</th></tr>`;
         }
 
-        // Обновляем счетчик
         const countEl = document.getElementById('alliance-count');
         if (countEl) countEl.textContent = data.length;
 
@@ -914,6 +917,7 @@ window.loadAlliance = async function() {
         });
     } catch (error) {
         console.error("Ошибка загрузки:", error);
+        tbody.innerHTML = `<tr><td colspan="6" style="color:red;">Ошибка: ${error.message}</td></tr>`;
     }
 };
 
@@ -946,15 +950,13 @@ window.openEditModal = async function(id, table) {
     document.getElementById('modal-name').value = res.name || '';
     document.getElementById('modal-electro').value = res.electro_level || '';
     
-    // Всегда показываем все поля (и для действующих, и для ушедших)
+    // Показываем блок с полями
     document.getElementById('active-fields').style.display = 'block';
     
+    // Заполняем поля (даже если их нет в базе, они будут пустыми)
     document.getElementById('modal-position').value = res.position || (table === 'alliance' ? 'R1' : 'R0');
     document.getElementById('modal-special').value = res.special_forces || 0;
     document.getElementById('modal-buffs').value = res.buffs_usage || 'знает';
-
-    // Если это ушедший, мы можем добавить поле для ввода информации об уходе прямо в модалку. 
-    // Но пока оставим prompt при сохранении (см. ниже).
 
     document.getElementById('alliance-modal').classList.add('active');
 };
@@ -973,23 +975,29 @@ window.saveAllianceMember = async function() {
             const currentInfo = id ? (await db.from('departed').select('departure_info').eq('id', id).single()).data?.departure_info : '';
             const departureInfo = prompt("Информация об уходе:", currentInfo || '');
             
+            // В таблице departed НЕТ полей special_forces и buffs_usage, поэтому не отправляем их
             const dataToSave = {
                 name: name, 
-                position: document.getElementById('modal-position').value, // Теперь можно менять
+                position: document.getElementById('modal-position').value,
                 electro_level: document.getElementById('modal-electro').value.trim() || null,
-                departure_info: departureInfo || null,
-                // Добавляем поля, если они есть в таблице departed (у нас их нет, поэтому пропускаем)
+                departure_info: departureInfo || null
             };
-            if (id) await db.from('departed').update(dataToSave).eq('id', id);
-            else await db.from('departed').insert([dataToSave]);
+            
+            if (id) {
+                await db.from('departed').update(dataToSave).eq('id', id);
+            } else {
+                await db.from('departed').insert([dataToSave]);
+            }
         } else {
-            // Для действующих (как было)
+            // Для действующих
             const dataToSave = {
-                name: name, position: document.getElementById('modal-position').value,
+                name: name, 
+                position: document.getElementById('modal-position').value,
                 electro_level: document.getElementById('modal-electro').value.trim() || null,
                 special_forces: parseInt(document.getElementById('modal-special').value) || 0,
                 buffs_usage: document.getElementById('modal-buffs').value
             };
+            
             if (id) {
                 await db.from('alliance').update(dataToSave).eq('id', id);
             } else {
@@ -1004,6 +1012,49 @@ window.saveAllianceMember = async function() {
     } catch (error) {
         alert("Ошибка: " + error.message);
     }
+};
+
+// 5. Удаление / Перенос
+window.deleteAllianceMember = async function(id, table, name = '') {
+    if (table === 'alliance') {
+        document.getElementById('departure-id').value = id;
+        document.getElementById('departure-name').textContent = name;
+        document.getElementById('departure-info').value = '';
+        document.getElementById('departure-modal').classList.add('active');
+    } else {
+        document.getElementById('delete-id').value = id;
+        document.getElementById('delete-name').textContent = name;
+        document.getElementById('delete-modal').classList.add('active');
+    }
+};
+
+// 6. Вспомогательные функции
+window.closeAllianceModal = function() { document.getElementById('alliance-modal').classList.remove('active'); };
+window.closeDepartureModal = function() { document.getElementById('departure-modal').classList.remove('active'); };
+window.closeDeleteModal = function() { document.getElementById('delete-modal').classList.remove('active'); };
+
+window.confirmDeparture = async function() {
+    const id = document.getElementById('departure-id').value;
+    const info = document.getElementById('departure-info').value.trim();
+    try {
+        const { data: member } = await db.from('alliance').select('*').eq('id', id).single();
+        if (!member) return;
+        await db.from('departed').insert([{ name: member.name, position: 'R0', electro_level: member.electro_level, departure_info: info || null }]);
+        await db.from('alliance').delete().eq('id', id);
+        closeDepartureModal();
+        loadAlliance();
+        showToast("Перенесен в ушедшие");
+    } catch (error) { alert("Ошибка: " + error.message); }
+};
+
+window.confirmDelete = async function() {
+    const id = document.getElementById('delete-id').value;
+    try {
+        await db.from('departed').delete().eq('id', id);
+        closeDeleteModal();
+        loadAlliance();
+        showToast("Удален навсегда");
+    } catch (error) { alert("Ошибка: " + error.message); }
 };
 
 // 5. Удаление / Перенос
