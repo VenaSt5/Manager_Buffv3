@@ -802,7 +802,7 @@ tr:hover {
 /* Тёмная тема (Винная/Сливовая) */
 body.dark-mode {
     /* Фон страницы - очень тёмный сливовый */
-    --bg: #1a0b14; 
+    --bg: #1a1625; 
     /* Фон карточек и форм - тёмно-фиолетовый */
     --card-bg: #2c1624; 
     /* Основной текст - светло-розовый, чтобы читалось */
@@ -980,4 +980,26 @@ body.dark-mode td {
 body.dark-mode tr:hover {
     background-color: #3d1c2e;
 }
+
+/* Неактивные радио-кнопки в тёмной теме */
+body.dark-mode .radio-btn span {
+    background: #2c1624; /* Тёмный фон */
+    color: #d8a3c0;      /* Светло-розовый текст */
+    border: 1px solid #5c2a45;
+}
+
+/* Активные радио-кнопки (уже были, но проверим) */
+body.dark-mode .radio-btn input[type="radio"]:checked + span {
+    background: #5c2a45; 
+    color: #fce7f3;
+    border-color: #5c2a45;
+}
+
+body.dark-mode .clear-btn {
+    background: #3d1c2e !important; /* Тёмно-винный фон */
+    color: #ff6b6b !important;     /* Ярко-красный текст */
+    border: 1px solid #5c2a45 !important;
+}
+
+
 
