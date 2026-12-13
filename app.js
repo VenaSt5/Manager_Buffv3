@@ -833,6 +833,7 @@ window.loadAlliance = async function() {
             const tr = document.createElement('tr');
             if (mode === 'active') {
                 tr.innerHTML = `
+                    <td><strong>${row.sort_order || '-'}</strong></td>
                     <td><strong>${row.name}</strong></td>
                     <td><span class="badge status-Вработе">${row.position || '-'}</span></td>
                     <td>${row.electro_level || '-'}</td>
@@ -845,6 +846,7 @@ window.loadAlliance = async function() {
                 `;
             } else {
                 tr.innerHTML = `
+                    <td><strong>${row.sort_order || '-'}</strong></td>
                     <td><strong>${row.name}</strong></td>
                     <td><span class="badge status-Ускорено">${row.position || 'R0'}</span></td>
                     <td>${row.electro_level || '-'}</td>
