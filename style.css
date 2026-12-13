@@ -780,3 +780,53 @@ tr:hover {
         justify-content: center;
     }
 }
+
+/* Кнопка темы */
+.theme-btn {
+    position: fixed;
+    top: 15px;
+    right: 15px;
+    background: var(--card-bg);
+    border: 1px solid var(--color-3);
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    font-size: 1.2rem;
+    cursor: pointer;
+    z-index: 1000;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    transition: 0.3s;
+}
+.theme-btn:hover { transform: scale(1.1); }
+
+/* Тёмная тема */
+body.dark-mode {
+    --bg: #1a1a1a;
+    --card-bg: #2d2d2d;
+    --text: #e0e0e0;
+    --color-1: #3a3a3a;
+    --color-2: #4a4a4a;
+    --color-3: #444;
+    --color-4: #a0a0a0;
+    --color-5: #e0e0e0;
+    --border: #444;
+}
+body.dark-mode .badge.status-Вработе { background: #4a4a4a; color: #e0e0e0; }
+body.dark-mode .badge.status-Ускорено { background: #3a3a5a; color: #a0a0ff; }
+body.dark-mode .badge.status-Закончено { background: #2a4a3a; color: #a0ffa0; }
+
+.datetime-widget {
+    position: fixed;
+    top: 60px;
+    right: 15px;
+    background: var(--card-bg);
+    padding: 8px 12px;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    font-size: 0.8rem;
+    text-align: center;
+    z-index: 999;
+    border: 1px solid var(--color-3);
+    color: var(--color-5);
+    line-height: 1.3;
+}

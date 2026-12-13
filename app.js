@@ -1077,6 +1077,38 @@ window.filterAlliance = function() {
     if (countEl) countEl.textContent = `Найдено: ${visibleCount}`;
 };
 
+window.toggleTheme = function() {
+    document.body.classList.toggle('dark-mode');
+    const isDark = document.body.classList.contains('dark-mode');
+    localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    document.getElementById('theme-toggle').textContent = isDark ? '☀️' : '🌙';
+};
+
+// Восстанавливаем тему при загрузке
+document.addEventListener('DOMContentLoaded', () => {
+    if (localStorage.getItem('theme') === 'dark') {
+        document.body.classList.add('dark-mode');
+        const btn = document.getElementById('theme-toggle');
+        if (btn) btn.textContent = '☀️';
+    }
+});
+
+function updateDateTime() {
+    const now = new Date();
+    const dateEl = document.getElementById('current-date');
+    const timeEl = document.getElementById('current-time');
+    
+    if (dateEl && timeEl) {
+        // Дата: ДД.ММ.ГГГГ
+        dateEl.textContent = now.toLocaleDateString('ru-RU');
+        // Время: ЧЧ:ММ:СС
+        timeEl.textContent = now.toLocaleTimeString('ru-RU');
+    }
+}
+
+// Запускаем обновление каждую секунду
+setInterval(updateDateTime, 1000);
+updateDateTime(); // И сразу при загрузке
 
 init();
 
