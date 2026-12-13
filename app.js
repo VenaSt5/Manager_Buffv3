@@ -808,11 +808,11 @@ window.loadAlliance = async function() {
         if (mode === 'active') {
             const { data: res } = await db.from('alliance').select('*').order('sort_order', { ascending: true });
             data = res || [];
-            thead.innerHTML = `<tr><th>Ник</th><th>Позиция</th><th>Электро</th><th>Спец. отряд (%)</th><th>Использование бафов</th><th>Действия</th></tr>`;
+            thead.innerHTML = `<tr><th>Порядок</th><th>Ник</th><th>Позиция</th><th>Электро</th><th>Спец. отряд (%)</th><th>Использование бафов</th><th>Действия</th></tr>`;
         } else {
             const { data: res } = await db.from('departed').select('*').order('id', { ascending: true });
             data = res || [];
-            thead.innerHTML = `<tr><th>Ник</th><th>Позиция</th><th>Электро</th><th>Информация об уходе</th><th>Действия</th></tr>`;
+            thead.innerHTML = `<tr><th>Порядок</th><th>Ник</th><th>Позиция</th><th>Электро</th><th>Информация об уходе</th><th>Действия</th></tr>`;
         }
 
         const countEl = document.getElementById('alliance-count');
