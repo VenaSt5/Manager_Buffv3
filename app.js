@@ -857,10 +857,14 @@ window.loadAlliance = async function() {
             }
             tbody.appendChild(tr);
         });
+
+        filterAlliance(); // Применяем фильтр после загрузки
+        
     } catch (error) {
         console.error("Ошибка загрузки:", error);
         tbody.innerHTML = `<tr><td colspan="6" style="color:red;">Ошибка: ${error.message}</td></tr>`;
     }
+
 };
 
 // 2. Открытие модалки для добавления
@@ -1026,6 +1030,47 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
+
+window.filterAlliance = function() {
+    const searchInput = document.getElementById('alliance-search');
+    const filterSelect = document.getElementById('alliance-filter-position');
+    
+    // Если элементов нет, ничего не делаем
+    if (!searchInput || !filterSelect) return;
+
+    const searchText = searchInput.value.toLowerCase();
+    const filterPos = filterSelect.value;
+    
+    // Ищем строки в таблице (tbody -> tr)
+    const rows = document.querySelectorAll('#alliance-tbody tr');
+    
+    let visibleCount = 0;
+
+    rows.forEach(row => {
+        // В таблице ник обычно лежит во второй колонке (первая - порядковый номер)
+        // Но мы можем просто взять весь текст строки для поиска
+        const rowText = row.textContent.toLowerCase();
+        
+        // Ищем позицию в тексте строки (там написано R1, R2 и т.д.)
+        const posMatch = rowText.match(/(R[0-5])/);
+        const position = posMatch ? posMatch[1] : '';
+
+        // Проверяем условия: текст содержит поиск И позиция совпадает
+        const matchSearch = rowText.includes(searchText);
+        const matchPosition = (filterPos === 'all') || (position === filterPos);
+
+        if (matchSearch && matchPosition) {
+            row.style.display = ''; // Показываем строку (сбрасываем display)
+            visibleCount++;
+        } else {
+            row.style.display = 'none'; // Скрываем строку
+        }
+    });
+
+    // Обновляем счетчик
+    const countEl = document.getElementById('alliance-filter-count');
+    if (countEl) countEl.textContent = `Найдено: ${visibleCount}`;
+};
 
 init();
 

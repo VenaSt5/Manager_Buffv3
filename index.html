@@ -164,13 +164,13 @@
             </div>
         </main>
 
-            <!-- Вкладка 3: Союзники -->
+        <!-- Вкладка 3: Союзники -->
         <main id="tab-alliance" class="tab-content">
             <div style="margin-bottom: 10px; font-weight: bold; color: var(--color-5);">
                 Всего <span id="alliance-count-label">союзников</span>: <span id="alliance-count">0</span>
             </div>
+            
             <div class="alliance-header">
-                <!-- Заголовок "Справочник союзников" мы убрали -->
                 <div class="radio-group" style="margin-bottom: 15px;">
                     <label class="radio-btn">
                         <input type="radio" name="alliance-mode" value="active" checked onchange="loadAlliance()">
@@ -183,6 +183,26 @@
                 </div>
                 <button class="primary-btn" onclick="openAddModal()" style="max-width: 200px;">+ Добавить</button>
             </div>
+
+            <!-- ПОИСК И ФИЛЬТР -->
+            <div class="alliance-controls">
+                <input type="text" id="alliance-search" placeholder="Поиск по нику..." oninput="filterAlliance()">
+                
+                <select id="alliance-filter-position" onchange="filterAlliance()">
+                    <option value="all">Все позиции</option>
+                    <option value="R5">R5</option>
+                    <option value="R4">R4</option>
+                    <option value="R3">R3</option>
+                    <option value="R2">R2</option>
+                    <option value="R1">R1</option>
+                    <option value="R0">R0</option>
+                </select>
+
+                <div id="alliance-filter-count" style="font-size: 0.9rem; font-weight: bold; color: var(--color-4); display: flex; align-items: center; white-space: nowrap;">
+                    Найдено: 0
+                </div>
+            </div>
+            <!-- ---------------------------------- -->
 
             <div class="table-container">
                 <table id="alliance-table">
