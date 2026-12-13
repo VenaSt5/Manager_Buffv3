@@ -799,22 +799,93 @@ tr:hover {
 }
 .theme-btn:hover { transform: scale(1.1); }
 
-/* Тёмная тема */
+/* Тёмная тема (Винная/Сливовая) */
 body.dark-mode {
-    --bg: #1a1a1a;
-    --card-bg: #2d2d2d;
-    --text: #e0e0e0;
-    --color-1: #3a3a3a;
-    --color-2: #4a4a4a;
-    --color-3: #444;
-    --color-4: #a0a0a0;
-    --color-5: #e0e0e0;
-    --border: #444;
+    /* Фон страницы - очень тёмный сливовый */
+    --bg: #1a0b14; 
+    /* Фон карточек и форм - тёмно-фиолетовый */
+    --card-bg: #2c1624; 
+    /* Основной текст - светло-розовый, чтобы читалось */
+    --text: #fce7f3; 
+    
+    /* Цвета для акцентов (кнопки, границы) */
+    --color-1: #3d1c2e; /* Тёмно-розовый фон для плашек */
+    --color-2: #5c2a45; /* Насыщенный винный для кнопок */
+    --color-3: #4a2638; /* Границы */
+    --color-4: #d8a3c0; /* Светло-розовый для второстепенного текста */
+    --color-5: #fce7f3; /* Почти белый для заголовков */
+    --border: #5c2a45;
 }
-body.dark-mode .badge.status-Вработе { background: #4a4a4a; color: #e0e0e0; }
-body.dark-mode .badge.status-Ускорено { background: #3a3a5a; color: #a0a0ff; }
-body.dark-mode .badge.status-Закончено { background: #2a4a3a; color: #a0ffa0; }
 
+/* Цвета полей ввода в тёмной теме */
+body.dark-mode input[type="text"], 
+body.dark-mode input[type="date"], 
+body.dark-mode input[type="number"], 
+body.dark-mode input[type="time"],
+body.dark-mode select,
+body.dark-mode .sender-input {
+    background-color: #1a0b14 !important; /* Тёмный фон внутри */
+    color: #fce7f3 !important; /* Светлый текст */
+    border-color: #5c2a45 !important; /* Винная рамка */
+}
+
+/* Кнопки бафов в тёмной теме */
+body.dark-mode .buff-btn-group button {
+    background: #2c1624;
+    color: #fce7f3;
+}
+body.dark-mode .buff-btn-group button:hover {
+    background: #5c2a45;
+}
+
+/* Кнопка "Добавить" */
+body.dark-mode .primary-btn {
+    background: #5c2a45;
+    color: #fce7f3;
+    border-color: #5c2a45;
+}
+body.dark-mode .primary-btn:hover {
+    background: #7a3a5e;
+}
+
+/* Активные радио-кнопки */
+body.dark-mode .radio-btn input[type="radio"]:checked + span {
+    background: #5c2a45;
+    color: #fce7f3;
+    border-color: #5c2a45;
+}
+
+/* Панель управления (фильтры, поиск) */
+body.dark-mode .control-bar,
+body.dark-mode .alliance-controls input,
+body.dark-mode .alliance-controls select,
+body.dark-mode .copy-btn {
+    background-color: #2c1624 !important;
+    color: #fce7f3 !important;
+    border-color: #5c2a45 !important;
+}
+body.dark-mode .copy-btn:hover {
+    background-color: #5c2a45 !important;
+}
+
+/* Статусы */
+body.dark-mode .status-Вработе { 
+    background: linear-gradient(to right, #3d1c2e, #5c2a45) !important; 
+    color: #fce7f3 !important; 
+}
+body.dark-mode .status-Ускорено { 
+    background: linear-gradient(to right, #5c2a45, #8a4269) !important; 
+    color: #fce7f3 !important; 
+}
+body.dark-mode .status-Закончено { 
+    background: linear-gradient(to right, #8a4269, #b85d8e) !important; 
+    color: #ffffff !important; 
+}
+
+/* Прогресс-бар */
+body.dark-mode progress::-webkit-progress-bar {
+    background: #3d1c2e;
+}
 .datetime-widget {
     position: fixed;
     top: 60px;
