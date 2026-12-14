@@ -17,7 +17,7 @@ async function init() {
 
     const dateInput = document.getElementById('add-date');
     if (dateInput) {
-        const todayStr = new Date().toISOString().split('T')[0];
+        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
         dateInput.value = todayStr;
         dateInput.max = todayStr;
     }
@@ -221,7 +221,7 @@ function createCard(row, num) {
     div.setAttribute('data-id', row.id);
 
     if (editingRowId === row.id) {
-        const todayStr = new Date().toISOString().split('T')[0];
+        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
         div.innerHTML = `
             <div class="edit-row">
                 <input type="text" id="edit-name-${row.id}" class="edit-input" value="${row.player_name}" placeholder="Ник">
@@ -813,7 +813,7 @@ window.switchTab = function(tabId) {
         if (tabId === 'manager') {
             const dateInput = document.getElementById('add-date');
             if (dateInput) {
-                const todayStr = new Date().toISOString().split('T')[0];
+                const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
                 dateInput.value = todayStr;
                 dateInput.max = todayStr;
             }
@@ -1538,7 +1538,7 @@ setInterval(() => {
     // Обновляем дату в поле (на случай смены дня)
     const dateInput = document.getElementById('add-date');
     if (dateInput) {
-        const todayStr = new Date().toISOString().split('T')[0];
+        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
         if (dateInput.value !== todayStr) {
             dateInput.value = todayStr;
             dateInput.max = todayStr;
