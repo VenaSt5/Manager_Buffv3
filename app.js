@@ -1197,9 +1197,16 @@ async function exportQueueToExcel() {
         const ws = XLSX.utils.aoa_to_sheet(wsData);
 
         // --- НАСТРОЙКА СТИЛЕЙ ---
-        // Проходимся по всем ячейкам и задаем стили
         const range = XLSX.utils.decode_range(ws['!ref']);
         
+        // Вычисляем индексы ключевых строк
+        const stroykaStartRow = 0;
+        const stroykaHeadersRow = 1;
+        const stroykaDataEndRow = 1 + stroykaData.length; // Последняя строка данных стройки
+        const emptyRow = stroykaDataEndRow + 1;
+        const issledStartRow = emptyRow + 1; // Строка "ИССЛЕДОВАНИЯ"
+        const issledHeadersRow = issledStartRow + 1; // Заголовки колонок для исследований
+
         for (let R = range.s.r; R <= range.e.r; ++R) {
             for (let C = range.s.c; C <= range.e.c; ++C) {
                 const cell = ws[XLSX.utils.encode_cell({ r: R, c: C })];
@@ -1217,18 +1224,18 @@ async function exportQueueToExcel() {
                     }
                 };
 
-                // Стиль для заголовков "СТРОЙКА" и "ИССЛЕДОВАНИЯ" (жирный, розовый фон)
-                if (R === 0 || (R > stroykaData.length + 2 && R === stroykaData.length + 4)) {
+                // Стиль для "СТРОЙКА" и "ИССЛЕДОВАНИЯ"
+                if (R === stroykaStartRow || R === issledStartRow) {
                     cell.s.font.bold = true;
                     cell.s.font.sz = 14;
                     cell.s.alignment.horizontal = "center";
-                    cell.s.fill = { fgColor: { rgb: "FCE7F3" } }; // Нежно-розовый
+                    cell.s.fill = { fgColor: { rgb: "FCE7F3" } };
                 }
                 
-                // Стиль для строки заголовков колонок (жирный, серый фон)
-                if (R === 1 || R === stroykaData.length + 5) {
+                // Стиль для заголовков колонок
+                if (R === stroykaHeadersRow || R === issledHeadersRow) {
                     cell.s.font.bold = true;
-                    cell.s.fill = { fgColor: { rgb: "FBCFE8" } }; // Розовый
+                    cell.s.fill = { fgColor: { rgb: "FBCFE8" } };
                     cell.s.alignment.horizontal = "center";
                 }
 
