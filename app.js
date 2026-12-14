@@ -8,6 +8,7 @@ const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let playersList = [];
 let currentFilter = "Все";
 let editingRowId = null;
+let notifiedPlayers = {}; // Храним, кому уже показали уведомление
 
 async function init() {
     // --- ПРОВЕРКА СОХРАНЕННОЙ ВКЛАДКИ ---
@@ -237,6 +238,18 @@ function createCard(row, num) {
     let rem = Math.max(0, row.total_days - passedDays);
     rem = rem * Math.pow(0.95, b5) * Math.pow(0.90, b10) * Math.pow(0.85, b15);
     rem = Math.round(rem * 100) / 100;
+
+    // --- ПРОВЕРКА ДЛЯ УВЕДОМЛЕНИЯ ---
+    if (rem < 11 && rem > 0) {
+        const key = `${row.player_name}_${row.type}`;
+        const now = Date.now();
+        
+        // Показываем уведомление, если не показывали за последний час
+        if (!notifiedPlayers[key] || (now - notifiedPlayers[key] > 3600000)) {
+            notifiedPlayers[key] = now;
+            showFinishNotification(row.player_name, row.type, rem);
+        }
+    }
 
     let statusText = "В работе";
     let statusClass = "status-Вработе";
@@ -1160,7 +1173,7 @@ async function exportQueueToExcel() {
                 row.start_date.split('-').reverse().join('.'),
                 row.total_days,
                 rem,
-                row.sender_5 || row.sender_10 || row.sender_15 || "-",
+                row.sender_5 || row.sender_10 || row.sender_15 || " ",
                 b5, b10, b15,
                 rem < 10.99 ? "Закончено" : ((b5 > 0 || b10 > 0 || b15 > 0) ? "Ускорено" : "В работе")
             ];
@@ -1250,8 +1263,8 @@ async function exportQueueToExcel() {
 
         // Ширина колонок
         ws['!cols'] = [
-            { wch: 25 }, { wch: 12 }, { wch: 12 }, { wch: 12 },
-            { wch: 20 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 15 }
+            { wch: 25 }, { wch: 20 }, { wch: 20 }, { wch: 20 },
+            { wch: 25 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 15 }
         ];
 
         // Объединяем ячейки для заголовков "СТРОЙКА" и "ИССЛЕДОВАНИЯ" (на всю ширину)
@@ -1259,7 +1272,7 @@ async function exportQueueToExcel() {
             { s: { r: 0, c: 0 }, e: { r: 0, c: 8 } }, // Стройка
             { s: { r: issledStartRow, c: 0 }, e: { r: issledStartRow, c: 8 } } // Исследования
         ];
-        
+
         XLSX.utils.book_append_sheet(wb, ws, "Очередь");
 
         // Скачивание
@@ -1272,6 +1285,26 @@ async function exportQueueToExcel() {
         console.error("Ошибка экспорта:", error);
         alert("Ошибка при создании Excel: " + error.message);
     }
+}
+
+
+function showFinishNotification(playerName, type, remDays) {
+    const toast = document.createElement('div');
+    toast.className = `finish-toast ${type === 'Стройка' ? 'stroyka' : 'issledovanie'}`;
+    
+    const typeText = type === 'Стройка' ? 'стройку' : 'исследование';
+    toast.innerHTML = `Игрок <strong>${playerName}</strong> скоро закончит ${typeText} (осталось ${remDays} дн.)`;
+    
+    document.body.appendChild(toast);
+    
+    // Показываем с анимацией
+    setTimeout(() => toast.classList.add('show'), 10);
+    
+    // Скрываем через 5 секунд
+    setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => document.body.removeChild(toast), 400);
+    }, 5000);
 }
 
 

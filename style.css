@@ -1057,3 +1057,39 @@ button, a, input, select, .radio-btn, .tab-btn {
 html, body {
     overflow-x: visible !important;
 }
+
+/* --- УВЕДОМЛЕНИЕ О СКОРОМ ОКОНЧАНИИ --- */
+.finish-toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 10000;
+    background: rgba(251, 207, 232, 0.95); /* Нежно-розовый полупрозрачный */
+    color: #831843;
+    padding: 12px 20px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(236, 72, 153, 0.25);
+    border: 1px solid rgba(236, 72, 153, 0.3);
+    font-size: 0.9rem;
+    font-weight: 600;
+    max-width: 350px;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.4s, transform 0.4s;
+    pointer-events: none; /* Чтобы не мешало кликам */
+}
+
+.finish-toast.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Стили для разных статусов (опционально) */
+.finish-toast.stroyka {
+    background: rgba(251, 207, 232, 0.95); /* Розовый */
+}
+.finish-toast.issledovanie {
+    background: rgba(224, 231, 255, 0.95); /* Голубой оттенок для исследований */
+    color: #3730a3;
+    border-color: rgba(129, 140, 248, 0.3);
+}
