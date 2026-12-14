@@ -203,6 +203,14 @@ async function loadQueue() {
     if (!hasStroyka) listStroyka.innerHTML = '<p class="empty-text">Нет активных строек.</p>';
     if (!hasIssledovanie) listIssledovanie.innerHTML = '<p class="empty-text">Нет активных исследований.</p>';
     
+    // Запускаем анимацию заполнения прогресс-баров
+    setTimeout(() => {
+        document.querySelectorAll('progress[data-target]').forEach(bar => {
+            const target = bar.getAttribute('data-target');
+            if (target) bar.value = parseFloat(target);
+        });
+    }, 100);
+    
     initDragAndDrop();
 }
 
@@ -280,7 +288,7 @@ function createCard(row, num) {
                     <span class="queue-number">${num}</span> ${row.player_name}
                 </h3>
                 <p>${row.start_date.split('-').reverse().join('.')} | <strong>${row.total_days} дн.</strong></p>
-                <span class="status-badge ${statusClass}">${statusText}</span>
+                <span class="status-badge ${statusClass}" id="status-${row.id}">${statusText}</span>
             </div>
             <div>
                 <button class="action-btn" onclick="startEdit(${row.id})" title="Редактировать">✏️</button>
@@ -289,8 +297,8 @@ function createCard(row, num) {
         </div>
         
         <div class="progress-container">
-            <span class="progress-text">${rem} дн.</span>
-            <progress value="${progressVal}" max="100"></progress>
+            <span class="progress-text" id="rem-text-${row.id}">${rem} дн.</span>
+            <progress id="progress-${row.id}" value="0" max="100" data-target="${progressVal}"></progress>
         </div>
 
         <div class="buff-row">
@@ -691,29 +699,20 @@ async function saveNewOrder(container) {
 
 // Функция переключения вкладок с запоминанием
 window.switchTab = function(tabId) {
-    // Убираем класс active с небольшой задержкой для плавности
     document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
     
-    // Убираем active у всех вкладок, но даем им 50мс на затухание
-    document.querySelectorAll('.tab-content').forEach(content => {
-        content.classList.remove('active');
-    });
+    const activeBtn = document.querySelector(`.tab-btn[onclick="switchTab('${tabId}')"]`);
+    const activeContent = document.getElementById(`tab-${tabId}`);
     
-    // Через 50мс показываем нужную вкладку
-    setTimeout(() => {
-        const activeBtn = document.querySelector(`.tab-btn[onclick="switchTab('${tabId}')"]`);
-        const activeContent = document.getElementById(`tab-${tabId}`);
-        
-        if (activeBtn) activeBtn.classList.add('active');
-        if (activeContent) activeContent.classList.add('active');
-        
-        // Запускаем загрузку данных
-        if (tabId === 'stats') loadStats();
-        if (tabId === 'manager') loadQueue();
-        if (tabId === 'alliance') loadAlliance();
-    }, 50);
-    
+    if (activeBtn) activeBtn.classList.add('active');
+    if (activeContent) activeContent.classList.add('active');
+
     localStorage.setItem('currentTab', tabId);
+
+    if (tabId === 'stats') loadStats();
+    if (tabId === 'manager') loadQueue();
+    if (tabId === 'alliance') loadAlliance();
 };
 
 async function loadStats() {
@@ -1378,10 +1377,57 @@ window.clearAllianceSearch = function() {
     }
 };
 
+async function updateQueueStats() {
+    // Загружаем данные из базы (без перерисовки)
+    let query = db.from('queue').select('*').order('sort_order', { ascending: true });
+    const { data, error } = await query;
+    if (error || !data) return;
+
+    data.forEach(row => {
+        // Находим элементы для этого игрока по ID
+        const remTextEl = document.getElementById(`rem-text-${row.id}`);
+        const progressEl = document.getElementById(`progress-${row.id}`);
+        const statusEl = document.getElementById(`status-${row.id}`);
+        
+        if (!remTextEl || !progressEl || !statusEl) return;
+
+        // Пересчитываем остаток (как в createCard)
+        const startDateTimeStr = `${row.start_date}T${row.start_time || '00:00:00'}`;
+        const startDate = new Date(startDateTimeStr);
+        const today = new Date();
+        let diffMs = today - startDate;
+        if (diffMs < 0) diffMs = 0;
+        let passedDays = diffMs / (1000 * 60 * 60 * 24);
+        
+        const b5 = row.buff_5 || 0, b10 = row.buff_10 || 0, b15 = row.buff_15 || 0;
+        let rem = Math.max(0, row.total_days - passedDays);
+        rem = rem * Math.pow(0.95, b5) * Math.pow(0.90, b10) * Math.pow(0.85, b15);
+        rem = Math.round(rem * 100) / 100;
+
+        // Обновляем текст и прогресс-бар
+        remTextEl.textContent = `${rem} дн.`;
+        progressEl.value = Math.max(0, Math.min(100, (rem / row.total_days) * 100));
+
+        // Обновляем статус
+        let statusText = "В работе";
+        let statusClass = "status-Вработе";
+        if (rem < 10.99) {
+            statusText = "Закончено";
+            statusClass = "status-Закончено";
+        } else if (b5 > 0 || b10 > 0 || b15 > 0) {
+            statusText = "Ускорено";
+            statusClass = "status-Ускорено";
+        }
+        
+        statusEl.textContent = statusText;
+        statusEl.className = `status-badge ${statusClass}`;
+    });
+}
+
 init();
 
 setInterval(() => {
     if (editingRowId === null) {
-        loadQueue();
+        updateQueueStats(); // Точечное обновление, без перерисовки
     }
 }, 30000);
