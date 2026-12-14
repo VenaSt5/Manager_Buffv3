@@ -1038,3 +1038,6 @@ button, a, input, select, .radio-btn, .tab-btn {
     outline: none;
 }
 
+html, body {
+    overflow-x: visible !important;
+}
