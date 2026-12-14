@@ -781,9 +781,9 @@ tr:hover {
     }
 }
 
-/* --- ФИКСИРОВАННЫЙ БЛОК С ВИДЖЕТАМИ --- */
+/* --- БЛОК С ВИДЖЕТАМИ --- */
 .top-widgets {
-    position: fixed;
+    position: sticky;
     top: 15px;
     right: 15px;
     z-index: 9999;
