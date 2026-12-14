@@ -1027,37 +1027,3 @@ body.dark-mode .clear-btn {
     border: 1px solid #5c2a45 !important;
 }
 
-/* Адаптация для мобильных телефонов */
-@media (max-width: 600px) {
-    /* Сдвигаем кнопку темы, чтобы не мешала вкладкам */
-    .theme-btn {
-        top: 10px;
-        right: 10px;
-        width: 30px;
-        height: 30px;
-        font-size: 0.9rem;
-    }
-    
-    /* Сдвигаем виджет времени и делаем его аккуратнее */
-    .datetime-widget {
-        top: 45px; /* Чуть ниже кнопки */
-        right: 10px;
-        font-size: 0.7rem;
-        padding: 4px 8px;
-        background: var(--card-bg); /* Чтобы не просвечивало */
-        border-radius: 6px;
-    }
-
-    /* Чтобы заголовок "Управление Бафами" не перекрывался */
-    header h1 {
-        padding-top: 40px; /* Даем место сверху для кнопок */
-        font-size: 1.2rem;
-    }
-
-    /* Уменьшаем отступы в навигации */
-    .tabs-nav {
-        flex-wrap: wrap; /* Разрешаем перенос кнопок */
-        justify-content: center;
-    }
-}
-
