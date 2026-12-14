@@ -810,8 +810,6 @@ async function loadStats() {
 // 1. Загрузка таблицы
 window.loadAlliance = async function() {
     const mode = document.querySelector('input[name="alliance-mode"]:checked').value;
-    const thead = document.getElementById('alliance-thead');
-    const tbody = document.getElementById('alliance-tbody');
 
     // Восстанавливаем сохраненные фильтры при загрузке
     const savedSearch = localStorage.getItem('allianceSearch') || '';
@@ -822,6 +820,9 @@ window.loadAlliance = async function() {
     
     if (searchInput) searchInput.value = savedSearch;
     if (filterSelect) filterSelect.value = savedPos;
+
+    const thead = document.getElementById('alliance-thead');
+    const tbody = document.getElementById('alliance-tbody');
 
     // Показываем загрузку
     tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 20px;">Загрузка...</td></tr>';
