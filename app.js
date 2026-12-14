@@ -1019,20 +1019,6 @@ window.confirmDelete = async function() {
     } catch (error) { alert("Ошибка: " + error.message); }
 };
 
-// Включаем сохранение по Enter для модального окна союзников
-document.addEventListener('DOMContentLoaded', () => {
-    const modal = document.getElementById('alliance-modal');
-    if (modal) {
-        modal.addEventListener('keydown', (e) => {
-            // Если нажали Enter и это не кнопка (чтобы не было двойного нажатия)
-            if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
-                e.preventDefault(); // Отменяем стандартное поведение
-                saveAllianceMember(); // Вызываем функцию сохранения
-            }
-        });
-    }
-});
-
 window.filterAlliance = function() {
     const searchInput = document.getElementById('alliance-search');
     const filterSelect = document.getElementById('alliance-filter-position');
@@ -1084,8 +1070,19 @@ window.toggleTheme = function() {
     document.getElementById('theme-toggle').textContent = isDark ? '☀️' : '🌙';
 };
 
-// Восстанавливаем тему при загрузке
 document.addEventListener('DOMContentLoaded', () => {
+    // 1. Обработчик Enter для модального окна союзников
+    const modal = document.getElementById('alliance-modal');
+    if (modal) {
+        modal.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
+                e.preventDefault();
+                saveAllianceMember(); // Ваша функция сохранения
+            }
+        });
+    }
+
+    // 2. Восстановление темы при загрузке
     if (localStorage.getItem('theme') === 'dark') {
         document.body.classList.add('dark-mode');
         const btn = document.getElementById('theme-toggle');

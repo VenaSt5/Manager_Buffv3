@@ -1027,3 +1027,14 @@ body.dark-mode .clear-btn {
     border: 1px solid #5c2a45 !important;
 }
 
+/* Убираем синюю подсветку при нажатии на мобильных */
+* {
+    -webkit-tap-highlight-color: transparent !important;
+}
+
+/* Дополнительно для кнопок и ссылок, чтобы не было выделения */
+button, a, input, select, .radio-btn, .tab-btn {
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
+}
+
