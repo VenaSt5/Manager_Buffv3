@@ -1121,15 +1121,12 @@ async function exportQueueToExcel() {
         
         let queueData = [];
         
-        // --- ЗАГРУЗКА ДАННЫХ ---
-        // Проверяем, какая база используется (Supabase или Firebase)
+        // Загрузка данных (Supabase или Firebase)
         if (typeof supabase !== 'undefined') {
-            // Для Supabase
             const { data, error } = await db.from('queue').select('*').order('sort_order', { ascending: true });
             if (error) throw error;
             queueData = data;
         } else {
-            // Для Firebase
             const snapshot = await db.collection('queue').get();
             queueData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
             queueData.sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
@@ -1140,12 +1137,11 @@ async function exportQueueToExcel() {
             return;
         }
 
-        // --- РАСЧЕТ ДАННЫХ И ФОРМИРОВАНИЕ ТАБЛИЦ ---
-        const stroykaRows = [];
-        const issledRows = [];
+        // Подготовка данных
+        const stroykaData = [];
+        const issledData = [];
 
         queueData.forEach(row => {
-            // Считаем остаток дней
             const startDate = new Date(`${row.start_date}T${row.start_time || '00:00:00'}`);
             const today = new Date();
             let diffMs = Math.max(0, today - startDate);
@@ -1159,54 +1155,107 @@ async function exportQueueToExcel() {
             rem = rem * Math.pow(0.95, b5) * Math.pow(0.90, b10) * Math.pow(0.85, b15);
             rem = Math.round(rem * 100) / 100;
 
-            // Формируем объект для Excel
-            const excelRow = {
-                "№": 0, // Заполним позже
-                "Игрок": row.player_name,
-                "Дата старта": row.start_date.split('-').reverse().join('.'),
-                "Всего дней": row.total_days,
-                "Осталось дней": rem,
-                "Кто скинул": row.sender_5 || row.sender_10 || row.sender_15 || "-",
-                "Баф 5%": b5,
-                "Баф 10%": b10,
-                "Баф 15%": b15,
-                "Статус": rem < 10.99 ? "Закончено" : ((b5 > 0 || b10 > 0 || b15 > 0) ? "Ускорено" : "В работе")
-            };
+            const excelRow = [
+                row.player_name,
+                row.start_date.split('-').reverse().join('.'),
+                row.total_days,
+                rem,
+                b5, b10, b15,
+                row.sender_5 || row.sender_10 || row.sender_15 || "-",
+                rem < 10.99 ? "Закончено" : ((b5 > 0 || b10 > 0 || b15 > 0) ? "Ускорено" : "В работе")
+            ];
 
-            if (row.type === "Стройка") {
-                excelRow["№"] = stroykaRows.length + 1;
-                stroykaRows.push(excelRow);
-            } else if (row.type === "Исследование") {
-                excelRow["№"] = issledRows.length + 1;
-                issledRows.push(excelRow);
-            }
+            if (row.type === "Стройка") stroykaData.push(excelRow);
+            else if (row.type === "Исследование") issledData.push(excelRow);
         });
 
-        // --- СОЗДАНИЕ EXCEL-ФАЙЛА ---
-        const wb = XLSX.utils.book_new(); // Создаем новую книгу
+        // --- СОЗДАНИЕ ЛИСТА ---
+        const wb = XLSX.utils.book_new();
+        const wsData = []; // Массив строк для Excel
 
-        // Добавляем лист "Стройка"
-        if (stroykaRows.length > 0) {
-            const wsStroyka = XLSX.utils.json_to_sheet(stroykaRows);
-            // Настраиваем ширину колонок
-            wsStroyka['!cols'] = [
-                { wch: 5 }, { wch: 25 }, { wch: 12 }, { wch: 12 }, { wch: 15 },
-                { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 20 }, { wch: 15 }
-            ];
-            XLSX.utils.book_append_sheet(wb, wsStroyka, "Стройка");
+        // 1. Заголовок таблицы
+        const headers = ["Игрок", "Дата старта", "Всего дней", "Осталось", "Кто скинул", "5%", "10%", "15%", "Статус"];
+        
+        // 2. Строка-разделитель "СТРОЙКА"
+        wsData.push(["СТРОЙКА"]); 
+        wsData.push(headers); // Заголовки колонок
+        
+        // 3. Данные Стройки
+        stroykaData.forEach(row => wsData.push(row));
+        
+        // 4. Пустая строка для красоты
+        wsData.push([]); 
+        
+        // 5. Строка-разделитель "ИССЛЕДОВАНИЯ"
+        wsData.push(["ИССЛЕДОВАНИЯ"]);
+        wsData.push(headers); // Заголовки колонок
+        
+        // 6. Данные Исследований
+        issledData.forEach(row => wsData.push(row));
+
+        // Создаем лист из массива
+        const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+        // --- НАСТРОЙКА СТИЛЕЙ ---
+        // Проходимся по всем ячейкам и задаем стили
+        const range = XLSX.utils.decode_range(ws['!ref']);
+        
+        for (let R = range.s.r; R <= range.e.r; ++R) {
+            for (let C = range.s.c; C <= range.e.c; ++C) {
+                const cell = ws[XLSX.utils.encode_cell({ r: R, c: C })];
+                if (!cell) continue;
+
+                // Базовый стиль для всех ячеек
+                cell.s = {
+                    font: { name: "Times New Roman", sz: 14 },
+                    alignment: { vertical: "center", horizontal: "left" },
+                    border: {
+                        top: { style: "thin", color: { rgb: "CCCCCC" } },
+                        bottom: { style: "thin", color: { rgb: "CCCCCC" } },
+                        left: { style: "thin", color: { rgb: "CCCCCC" } },
+                        right: { style: "thin", color: { rgb: "CCCCCC" } }
+                    }
+                };
+
+                // Стиль для заголовков "СТРОЙКА" и "ИССЛЕДОВАНИЯ" (жирный, розовый фон)
+                if (R === 0 || (R > stroykaData.length + 2 && R === stroykaData.length + 4)) {
+                    cell.s.font.bold = true;
+                    cell.s.font.sz = 14;
+                    cell.s.alignment.horizontal = "center";
+                    cell.s.fill = { fgColor: { rgb: "FCE7F3" } }; // Нежно-розовый
+                }
+                
+                // Стиль для строки заголовков колонок (жирный, серый фон)
+                if (R === 1 || R === stroykaData.length + 5) {
+                    cell.s.font.bold = true;
+                    cell.s.fill = { fgColor: { rgb: "FBCFE8" } }; // Розовый
+                    cell.s.alignment.horizontal = "center";
+                }
+
+                // Красим статусы
+                if (C === 8) { // Колонка "Статус"
+                    if (cell.v === "Закончено") cell.s.fill = { fgColor: { rgb: "F77AB8" } }; // Зеленый
+                    if (cell.v === "Ускорено") cell.s.fill = { fgColor: { rgb: "F397C7" } }; // Синий
+                    if (cell.v === "В работе") cell.s.fill = { fgColor: { rgb: "FCC6E4" } }; // Розовый
+                }
+            }
         }
 
-        // Добавляем лист "Исследования"
-        if (issledRows.length > 0) {
-            const wsIssled = XLSX.utils.json_to_sheet(issledRows);
-            wsIssled['!cols'] = [
-                { wch: 5 }, { wch: 25 }, { wch: 12 }, { wch: 12 }, { wch: 15 },
-                { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 20 }, { wch: 15 }
-            ];
-            XLSX.utils.book_append_sheet(wb, wsIssled, "Исследования");
-        }
+        // Ширина колонок
+        ws['!cols'] = [
+            { wch: 25 }, { wch: 12 }, { wch: 12 }, { wch: 12 },
+            { wch: 20 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 15 }
+        ];
 
-        // --- СКАЧИВАНИЕ ---
+        // Объединяем ячейки для заголовков "СТРОЙКА" и "ИССЛЕДОВАНИЯ" (на всю ширину)
+        ws['!merges'] = [
+            { s: { r: 0, c: 0 }, e: { r: 0, c: 8 } }, // Стройка
+            { s: { r: stroykaData.length + 4, c: 0 }, e: { r: stroykaData.length + 4, c: 8 } } // Исследования
+        ];
+
+        XLSX.utils.book_append_sheet(wb, ws, "Очередь");
+
+        // Скачивание
         const dateStr = new Date().toLocaleDateString('ru-RU').replace(/\./g, '-');
         XLSX.writeFile(wb, `Очередь_Бафов_${dateStr}.xlsx`);
         
