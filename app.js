@@ -813,6 +813,16 @@ window.loadAlliance = async function() {
     const thead = document.getElementById('alliance-thead');
     const tbody = document.getElementById('alliance-tbody');
 
+    // Восстанавливаем сохраненные фильтры при загрузке
+    const savedSearch = localStorage.getItem('allianceSearch') || '';
+    const savedPos = localStorage.getItem('allianceFilterPos') || 'all';
+    
+    const searchInput = document.getElementById('alliance-search');
+    const filterSelect = document.getElementById('alliance-filter-position');
+    
+    if (searchInput) searchInput.value = savedSearch;
+    if (filterSelect) filterSelect.value = savedPos;
+
     // Показываем загрузку
     tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 20px;">Загрузка...</td></tr>';
 
@@ -1037,6 +1047,13 @@ window.filterAlliance = function() {
     const filterSelect = document.getElementById('alliance-filter-position');
     
     if (!searchInput || !filterSelect) return;
+
+    // СОХРАНЯЕМ ВЫБОР В LOCALSTORAGE
+    localStorage.setItem('allianceSearch', searchInput.value);
+    localStorage.setItem('allianceFilterPos', filterSelect.value);
+
+    const searchText = searchInput.value.toLowerCase();
+    const filterPos = filterSelect.value;
 
     const searchText = searchInput.value.toLowerCase();
     const filterPos = filterSelect.value;
