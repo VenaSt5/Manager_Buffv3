@@ -10,6 +10,11 @@ let currentFilter = "Все";
 let editingRowId = null;
 let notifiedPlayers = {}; // Храним, кому уже показали уведомление
 
+function getTodayStr() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
 async function init() {
     // --- ПРОВЕРКА СОХРАНЕННОЙ ВКЛАДКИ ---
     const savedTab = localStorage.getItem('currentTab') || 'manager';
@@ -17,7 +22,7 @@ async function init() {
 
     const dateInput = document.getElementById('add-date');
     if (dateInput) {
-        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const todayStr = getTodayStr();
         dateInput.value = todayStr;
         dateInput.max = todayStr;
     }
@@ -113,7 +118,7 @@ async function addQueueItem(e) {
 
     if (timeMode === 'now') {
         const now = new Date();
-        start_date = now.toISOString().split('T')[0];
+        start_date = getTodayStr();
         start_time = now.toTimeString().split(' ')[0];
     } else {
         start_date = document.getElementById('add-date').value;
@@ -221,7 +226,7 @@ function createCard(row, num) {
     div.setAttribute('data-id', row.id);
 
     if (editingRowId === row.id) {
-        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const todayStr = getTodayStr();
         div.innerHTML = `
             <div class="edit-row">
                 <input type="text" id="edit-name-${row.id}" class="edit-input" value="${row.player_name}" placeholder="Ник">
@@ -813,7 +818,7 @@ window.switchTab = function(tabId) {
         if (tabId === 'manager') {
             const dateInput = document.getElementById('add-date');
             if (dateInput) {
-                const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                const todayStr = getTodayStr();
                 dateInput.value = todayStr;
                 dateInput.max = todayStr;
             }
@@ -1538,7 +1543,7 @@ setInterval(() => {
     // Обновляем дату в поле (на случай смены дня)
     const dateInput = document.getElementById('add-date');
     if (dateInput) {
-        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const todayStr = getTodayStr();
         if (dateInput.value !== todayStr) {
             dateInput.value = todayStr;
             dateInput.max = todayStr;
