@@ -545,7 +545,7 @@ details.history-section summary:hover { color: var(--color-4); }
 }
 
 @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(5px); }
+    from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: translateY(0); }
 }
 
@@ -1107,7 +1107,7 @@ html, body {
 @keyframes cardAppear {
     from {
         opacity: 0;
-        transform: translateY(10px) scale(0.98);
+        transform: translateY(12px) scale(0.97);
     }
     to {
         opacity: 1;
@@ -1116,7 +1116,7 @@ html, body {
 }
 
 .player-card {
-    animation: cardAppear 0.3s ease-out;
+    animation: cardAppear 0.35s ease-out;
 }
 
 /* Плавное появление строк таблицы союзников */
@@ -1133,4 +1133,47 @@ html, body {
 #alliance-search {
     padding-right: 30px !important;
 }
+
+/* --- АНИМАЦИИ --- */
+
+/* 1. Пульсация статуса "Ускорено" */
+@keyframes pulse-buff {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.4);
+    }
+    50% {
+        box-shadow: 0 0 8px 3px rgba(236, 72, 153, 0.2);
+    }
+}
+
+.status-Ускорено {
+    animation: pulse-buff 2s infinite ease-in-out;
+}
+
+/* 2. Плавное заполнение прогресс-бара */
+@keyframes progressFill {
+    from { width: 0%; }
+}
+
+progress::-webkit-progress-value {
+    transition: width 0.6s ease-out;
+}
+
+/* 3. Анимация нажатия на кнопки бафов */
+.buff-btn-group button:active {
+    transform: scale(0.92);
+    transition: transform 0.05s;
+}
+
+/* 4. Анимация для кнопок копирования (при нажатии) */
+.copy-btn:active {
+    transform: scale(0.96);
+}
+
+/* 5. Анимация для кнопки темы (лёгкий поворот при нажатии) */
+.theme-btn:active {
+    transform: scale(1.2) rotate(20deg);
+}
+
+
 

@@ -691,31 +691,29 @@ async function saveNewOrder(container) {
 
 // Функция переключения вкладок с запоминанием
 window.switchTab = function(tabId) {
-    // 1. Убираем класс active у всех кнопок и контента
+    // Убираем класс active с небольшой задержкой для плавности
     document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
-    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
-
-    // 2. Добавляем active нужной кнопке и контенту
-    const activeBtn = document.querySelector(`.tab-btn[onclick="switchTab('${tabId}')"]`);
-    const activeContent = document.getElementById(`tab-${tabId}`);
     
-    if (activeBtn) activeBtn.classList.add('active');
-    if (activeContent) activeContent.classList.add('active');
-
-    // 3. Сохраняем выбор в браузере
+    // Убираем active у всех вкладок, но даем им 50мс на затухание
+    document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.remove('active');
+    });
+    
+    // Через 50мс показываем нужную вкладку
+    setTimeout(() => {
+        const activeBtn = document.querySelector(`.tab-btn[onclick="switchTab('${tabId}')"]`);
+        const activeContent = document.getElementById(`tab-${tabId}`);
+        
+        if (activeBtn) activeBtn.classList.add('active');
+        if (activeContent) activeContent.classList.add('active');
+        
+        // Запускаем загрузку данных
+        if (tabId === 'stats') loadStats();
+        if (tabId === 'manager') loadQueue();
+        if (tabId === 'alliance') loadAlliance();
+    }, 50);
+    
     localStorage.setItem('currentTab', tabId);
-
-    // 4. Запускаем загрузку данных для нужной вкладки
-    if (tabId === 'stats') {
-        loadStats();
-    }
-    if (tabId === 'manager') {
-        // Если нужно, чтобы при возврате обновлялась очередь
-        loadQueue(); 
-    }
-        if (tabId === 'alliance') {
-        setTimeout(() => loadAlliance(), 50); 
-    }
 };
 
 async function loadStats() {
