@@ -23,6 +23,14 @@ async function init() {
     }
     toggleTimeInput();
 
+    // Восстанавливаем сохраненный фильтр типа
+    const savedFilter = localStorage.getItem('queueFilter') || 'Все';
+    const filterRadio = document.querySelector(`input[name="filter-type"][value="${savedFilter}"]`);
+    if (filterRadio) {
+        filterRadio.checked = true;
+        currentFilter = savedFilter;
+    }
+    
     await refreshUI();
     
     document.getElementById('add-form').addEventListener('submit', addQueueItem);
@@ -63,14 +71,6 @@ async function init() {
             document.querySelectorAll('.sender-dropdown').forEach(el => el.classList.remove('active'));
         }
     });
-
-    // Восстанавливаем сохраненный фильтр типа
-    const savedFilter = localStorage.getItem('queueFilter') || 'Все';
-    const filterRadio = document.querySelector(`input[name="filter-type"][value="${savedFilter}"]`);
-    if (filterRadio) {
-        filterRadio.checked = true;
-        currentFilter = savedFilter;
-    }
 
     document.querySelectorAll('input[name="filter-type"]').forEach(radio => {
         radio.addEventListener('change', (e) => {
@@ -712,7 +712,7 @@ window.switchTab = function(tabId) {
         loadQueue(); 
     }
         if (tabId === 'alliance') {
-        loadAlliance(); 
+        setTimeout(() => loadAlliance(), 50); 
     }
 };
 

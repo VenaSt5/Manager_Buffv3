@@ -178,11 +178,11 @@
             <div class="alliance-header">
                 <div class="radio-group" style="margin-bottom: 15px;">
                     <label class="radio-btn">
-                        <input type="radio" name="alliance-mode" value="active" checked onchange="loadAlliance()">
+                        <input type="radio" name="alliance-mode" value="active" checked onchange="localStorage.setItem('allianceMode','active'); loadAlliance()">
                         <span>Действующие</span>
                     </label>
                     <label class="radio-btn">
-                        <input type="radio" name="alliance-mode" value="departed" onchange="loadAlliance()">
+                        <input type="radio" name="alliance-mode" value="departed" onchange="localStorage.setItem('allianceMode','departed'); loadAlliance()">
                         <span>Ушедшие</span>
                     </label>
                 </div>
