@@ -163,18 +163,33 @@ input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(236, 72, 1
     background: var(--color-2); 
 }
 
-/* Адаптивность ТОЛЬКО для телефонов (когда экран узкий) */
+/* Адаптивность для телефонов */
 @media (max-width: 850px) {
     .control-bar {
         flex-direction: column;
         align-items: stretch;
         flex-wrap: wrap;
     }
+    
+    /* Группа кнопок копирования */
     .copy-group-right {
+        display: flex;
+        flex-wrap: wrap; /* Разрешаем перенос кнопок */
+        gap: 8px;
         justify-content: space-between;
     }
+    
+    /* Кнопки копирования и Excel */
     .copy-group-right .copy-btn {
-        flex: 1;
+        flex: 1 1 calc(50% - 4px); /* По две кнопки в ряд */
+        min-width: 120px;
+        font-size: 0.75rem; /* Чуть уменьшаем шрифт, чтобы влезло */
+    }
+
+    /* Кнопка Excel делаем на всю ширину, чтобы она съехала вниз */
+    .copy-group-right .copy-btn[onclick="exportQueueToExcel()"] {
+        flex: 1 1 100%; /* Занимает всю ширину */
+        margin-top: 5px;
     }
 }
 

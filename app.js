@@ -1160,8 +1160,8 @@ async function exportQueueToExcel() {
                 row.start_date.split('-').reverse().join('.'),
                 row.total_days,
                 rem,
-                b5, b10, b15,
                 row.sender_5 || row.sender_10 || row.sender_15 || "-",
+                b5, b10, b15,
                 rem < 10.99 ? "Закончено" : ((b5 > 0 || b10 > 0 || b15 > 0) ? "Ускорено" : "В работе")
             ];
 
