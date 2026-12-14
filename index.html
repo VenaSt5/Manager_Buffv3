@@ -9,12 +9,15 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-
+    <!-- Блок с виджетами -->
+    <div id="top-widgets" class="top-widgets">
+        <div id="current-datetime" class="datetime-text">14.12.2026 11:14:07</div>
+        <button id="theme-toggle" class="theme-btn" onclick="toggleTheme()">🌙</button>
+    </div>
     <div class="container">
         <header>
             <h1>🌸 Управление Бафами 🌸</h1>
         </header>
-
         <!-- Навигация -->
         <nav class="tabs-nav">
             <button class="tab-btn active" onclick="switchTab('manager')">Менеджер</button>
@@ -315,11 +318,6 @@
                 <button class="btn-save" style="background: #ef4444;" onclick="confirmDelete()">Удалить</button>
             </div>
         </div>
-    </div>
-        <!-- Блок с виджетами -->
-    <div id="top-widgets" class="top-widgets">
-        <div id="current-datetime" class="datetime-text">14.12.2026 11:14:07</div>
-        <button id="theme-toggle" class="theme-btn" onclick="toggleTheme()">🌙</button>
     </div>
     <script src="app.js"></script>
 </body>
