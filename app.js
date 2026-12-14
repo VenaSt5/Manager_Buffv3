@@ -460,7 +460,6 @@ async function updateSender(rowId, newWho, b5, b10, b15) {
     
     if (Object.keys(updateData).length > 0) {
         await db.from('queue').update(updateData).eq('id', rowId);
-        await loadQueue();
         await updateCardStats(rowId);
 
     }
@@ -468,7 +467,6 @@ async function updateSender(rowId, newWho, b5, b10, b15) {
 
 async function clearSender(rowId) {
     await db.from('queue').update({ sender_5: null, sender_10: null, sender_15: null }).eq('id', rowId);
-    await loadQueue();
     await updateCardStats(rowId);
 
 }
@@ -812,7 +810,15 @@ window.switchTab = function(tabId) {
     
     setTimeout(() => {
         if (tabId === 'stats') loadStats();
-        if (tabId === 'manager') loadQueue();
+        if (tabId === 'manager') {
+            const dateInput = document.getElementById('add-date');
+            if (dateInput) {
+                const todayStr = new Date().toISOString().split('T')[0];
+                dateInput.value = todayStr;
+                dateInput.max = todayStr;
+            }
+            loadQueue(); 
+        }
         if (tabId === 'alliance') loadAlliance();
     }, 150);
 };
@@ -1529,7 +1535,17 @@ async function updateQueueStats() {
 init();
 
 setInterval(() => {
+    // Обновляем дату в поле (на случай смены дня)
+    const dateInput = document.getElementById('add-date');
+    if (dateInput) {
+        const todayStr = new Date().toISOString().split('T')[0];
+        if (dateInput.value !== todayStr) {
+            dateInput.value = todayStr;
+            dateInput.max = todayStr;
+        }
+    }
+    
     if (editingRowId === null) {
-        updateQueueStats(); // Точечное обновление, без перерисовки
+        updateQueueStats();
     }
 }, 30000);

@@ -30,10 +30,11 @@ body {
 /* УМЕНЬШИЛИ ШИРИНУ САЙТА (чтобы не во весь экран) */
 .container { max-width: 1000px; margin: 0 auto; }
 
-header { text-align: center; margin-bottom: 15px; }
+header { text-align: center; margin-bottom: 15px; padding-top: 45px; } /* высота виджетов + отступ */
 h1 { 
     font-size: 1.3rem; /* Сделали чуть крупнее */
     margin-bottom: 3px; 
+    margin-top: 0;
     color: var(--color-5);
     letter-spacing: 1px;
 }
@@ -838,7 +839,7 @@ tr:hover {
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: 0.2s;
+    transition: transform 0.5s ease, color 0.5s ease;
     color: var(--color-5);
 }
 .theme-btn:hover {
@@ -854,10 +855,10 @@ tr:hover {
         gap: 8px;
     }
     .datetime-text {
-        font-size: 0.7rem;
+        font-size: 0.65rem;
     }
     .theme-btn {
-        font-size: 1rem;
+        font-size: 0.9rem;
     }
 }
 
@@ -943,8 +944,6 @@ body.dark-mode .status-Закончено {
     background: linear-gradient(to right, #8a4269, #b85d8e) !important; 
     color: #ffffff !important; 
 }
-
-
 
 /* Прогресс-бар */
 body.dark-mode progress::-webkit-progress-bar {
@@ -1198,20 +1197,25 @@ progress::-moz-progress-bar {
 /* 5. Анимация для кнопки темы (лёгкий поворот при нажатии) */
 .theme-btn:active {
     transform: scale(1.2) rotate(20deg);
+    transition: transform 0.3s ease;
 }
 
+body, .card, .player-card, .top-widgets, .tab-content, .modal-content {
+    transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease;
+}
+
+/* Уведомления на телефоне */
 @media (max-width: 600px) {
     .finish-toast {
-        font-size: 0.75rem;
-        padding: 8px 12px;
-        max-width: 250px;
-        right: 10px;
-        bottom: 10px;
+        font-size: 0.65rem;   /* было 0.75 */
+        padding: 5px 8px;     /* было 8px 12px */
+        max-width: 200px;     /* было 250px */
+        border-radius: 8px;
     }
     .finish-toast-container {
-        bottom: 10px;
-        right: 10px;
-        gap: 6px;
+        bottom: 5px;
+        right: 5px;
+        gap: 4px;
     }
 }
 
