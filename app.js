@@ -1257,9 +1257,9 @@ async function exportQueueToExcel() {
         // Объединяем ячейки для заголовков "СТРОЙКА" и "ИССЛЕДОВАНИЯ" (на всю ширину)
         ws['!merges'] = [
             { s: { r: 0, c: 0 }, e: { r: 0, c: 8 } }, // Стройка
-            { s: { r: stroykaData.length + 4, c: 0 }, e: { r: stroykaData.length + 4, c: 8 } } // Исследования
+            { s: { r: issledStartRow, c: 0 }, e: { r: issledStartRow, c: 8 } } // Исследования
         ];
-
+        
         XLSX.utils.book_append_sheet(wb, ws, "Очередь");
 
         // Скачивание
