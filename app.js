@@ -1289,24 +1289,38 @@ async function exportQueueToExcel() {
 
 
 function showFinishNotification(playerName, type, remDays) {
+    // 1. Находим или создаем контейнер
+    let container = document.querySelector('.finish-toast-container');
+    if (!container) {
+        container = document.createElement('div');
+        container.className = 'finish-toast-container';
+        document.body.appendChild(container);
+    }
+
+    // 2. Создаем уведомление
     const toast = document.createElement('div');
     toast.className = `finish-toast ${type === 'Стройка' ? 'stroyka' : 'issledovanie'}`;
     
     const typeText = type === 'Стройка' ? 'стройку' : 'исследование';
     toast.innerHTML = `Игрок <strong>${playerName}</strong> скоро закончит ${typeText} (осталось ${remDays} дн.)`;
     
-    document.body.appendChild(toast);
+    container.appendChild(toast);
     
     // Показываем с анимацией
     setTimeout(() => toast.classList.add('show'), 10);
     
-    // Скрываем через 5 секунд
+    // Скрываем через 5 секунд и удаляем элемент
     setTimeout(() => {
         toast.classList.remove('show');
-        setTimeout(() => document.body.removeChild(toast), 400);
+        setTimeout(() => {
+            if (toast.parentNode) toast.parentNode.removeChild(toast);
+            // Если в контейнере больше нет уведомлений, удаляем и его
+            if (container.children.length === 0) {
+                container.parentNode.removeChild(container);
+            }
+        }, 400);
     }, 5000);
 }
-
 
 init();
 

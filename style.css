@@ -1058,13 +1058,21 @@ html, body {
     overflow-x: visible !important;
 }
 
-/* --- УВЕДОМЛЕНИЕ О СКОРОМ ОКОНЧАНИИ --- */
-.finish-toast {
+/* Контейнер для всех уведомлений */
+.finish-toast-container {
     position: fixed;
     bottom: 20px;
     right: 20px;
     z-index: 10000;
-    background: rgba(251, 207, 232, 0.75); /* Нежно-розовый полупрозрачный */
+    display: flex;
+    flex-direction: column; /* Выстраиваем в столбик */
+    gap: 10px; /* Расстояние между уведомлениями */
+    pointer-events: none;
+}
+
+/* Само уведомление (без position: fixed, теперь оно внутри контейнера) */
+.finish-toast {
+    background: rgba(251, 207, 232, 0.75);
     color: #831843;
     padding: 12px 20px;
     border-radius: 12px;
@@ -1074,24 +1082,24 @@ html, body {
     font-weight: 600;
     max-width: 350px;
     opacity: 0;
-    transform: translateY(20px);
+    transform: translateX(20px); /* Сдвиг для анимации справа */
     transition: opacity 0.4s, transform 0.4s;
-    pointer-events: none; /* Чтобы не мешало кликам */
-    backdrop-filter: blur(5px); /* ДОБАВИЛ ЭФФЕКТ РАЗМЫТИЯ ФОНА (стекло) */
+    backdrop-filter: blur(5px);
     -webkit-backdrop-filter: blur(5px);
 }
 
 .finish-toast.show {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateX(0);
 }
 
 /* Стили для разных статусов (опционально) */
-.finish-toast.stroyka {
-    background: rgba(251, 207, 232, 0.75); /* Розовый */
-}
+/*.finish-toast.stroyka {
+/*    background: rgba(251, 207, 232, 0.75); /* Розовый */
+/*}
 .finish-toast.issledovanie {
     background: rgba(237, 200, 245, 0.75); 
-    color: #f0abe7;
+    color: #831843;
     border-color: rgba(245, 164, 220, 0.2);
-}
+}*/
+
