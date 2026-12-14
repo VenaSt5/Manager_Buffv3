@@ -538,6 +538,10 @@ details.history-section summary:hover { color: var(--color-4); }
     display: none;
 }
 
+.tab-content.active {
+    animation: fadeIn 0.45s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
 @keyframes fadeIn {
     from {
         opacity: 0;
@@ -547,10 +551,6 @@ details.history-section summary:hover { color: var(--color-4); }
         opacity: 1;
         transform: translateY(0) scale(1);
     }
-}
-
-.tab-content.active {
-    animation: fadeIn 0.45s cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 
 /* --- СТИЛИ ДЛЯ СТАТИСТИКИ --- */
