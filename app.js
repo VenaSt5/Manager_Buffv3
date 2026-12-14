@@ -1056,9 +1056,6 @@ window.filterAlliance = function() {
     const searchText = searchInput.value.toLowerCase();
     const filterPos = filterSelect.value;
 
-    const searchText = searchInput.value.toLowerCase();
-    const filterPos = filterSelect.value;
-    
     // Ищем строки в таблице
     const rows = document.querySelectorAll('#alliance-tbody tr');
     
