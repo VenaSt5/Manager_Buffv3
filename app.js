@@ -276,7 +276,9 @@ function createCard(row, num) {
     div.innerHTML = `
         <div class="player-header">
             <div class="player-info-group">
-                <h3><span class="queue-number">${num}</span> ${row.player_name}</h3>
+                <h3 onclick="copyNick('${row.player_name.replace(/'/g, "\\'")}')" style="cursor: pointer;" title="Нажмите, чтобы скопировать ник">
+                    <span class="queue-number">${num}</span> ${row.player_name}
+                </h3>
                 <p>${row.start_date.split('-').reverse().join('.')} | <strong>${row.total_days} дн.</strong></p>
                 <span class="status-badge ${statusClass}">${statusText}</span>
             </div>
@@ -874,7 +876,7 @@ window.loadAlliance = async function() {
             if (mode === 'active') {
                 tr.innerHTML = `
                     <td><strong>${row.sort_order || '-'}</strong></td>
-                    <td><strong>${row.name}</strong></td>
+                    <td><strong onclick="copyNick('${row.name.replace(/'/g, "\\'")}')" style="cursor: pointer;" title="Нажмите, чтобы скопировать ник">${row.name}</strong></td>
                     <td><span class="badge status-Вработе">${row.position || '-'}</span></td>
                     <td>${row.electro_level || '-'}</td>
                     <td>${row.special_forces || 0}%</td>
@@ -887,7 +889,7 @@ window.loadAlliance = async function() {
             } else {
                 tr.innerHTML = `
                     <td><strong>${row.sort_order || '-'}</strong></td>
-                    <td><strong>${row.name}</strong></td>
+                    <td><strong onclick="copyNick('${row.name.replace(/'/g, "\\'")}')" style="cursor: pointer;" title="Нажмите, чтобы скопировать ник">${row.name}</strong></td>
                     <td><span class="badge status-Ускорено">${row.position || 'R0'}</span></td>
                     <td>${row.electro_level || '-'}</td>
                     <td>${row.departure_info || '-'}</td>
@@ -1352,6 +1354,31 @@ function showFinishNotification(playerName, type, remDays) {
         }, 400);
     }, 5000);
 }
+
+window.copyNick = function(name) {
+    if (!name) return;
+    navigator.clipboard.writeText(name).then(() => {
+        showToast(`Ник "${name}" скопирован!`);
+    }).catch(() => {
+        // Fallback для старых браузеров
+        const textArea = document.createElement('textarea');
+        textArea.value = name;
+        document.body.appendChild(textArea);
+        textArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textArea);
+        showToast(`Ник "${name}" скопирован!`);
+    });
+};
+
+window.clearAllianceSearch = function() {
+    const input = document.getElementById('alliance-search');
+    if (input) {
+        input.value = '';
+        localStorage.setItem('allianceSearch', '');
+        filterAlliance();
+    }
+};
 
 init();
 
