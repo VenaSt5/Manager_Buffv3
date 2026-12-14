@@ -218,6 +218,7 @@ function createCard(row, num) {
     const div = document.createElement('div');
     div.className = 'player-card';
     div.setAttribute('draggable', 'true');
+    div.setAttribute('data-id', row.id);
 
     if (editingRowId === row.id) {
         const todayStr = new Date().toISOString().split('T')[0];
@@ -320,7 +321,7 @@ function createCard(row, num) {
 function createBuffGroup(percent, count, rowId) {
     return `
         <div class="buff-btn-group">
-            <button onclick="applyBuff(${rowId}, '${percent}', 1)">${percent}% - ${count}</button>
+            <button id="buff-${percent}-${rowId}" onclick="applyBuff(${rowId}, '${percent}', 1)">${percent}% - ${count}</button>
             <button class="minus" onclick="applyBuff(${rowId}, '${percent}', -1)">-</button>
         </div>
     `;
@@ -378,7 +379,77 @@ async function applyBuff(rowId, percent, delta) {
     }
     
     await logHistory(logMsg);
-    await refreshUI();
+    await updateCardStats(rowId);
+    if (otherRows) {
+        for (let oRow of otherRows) await updateCardStats(oRow.id);
+    }
+    if (senderRows) {
+        for (let sRow of senderRows) await updateCardStats(sRow.id);
+    }
+    await loadHistory();
+}
+
+async function updateCardStats(rowId) {
+    const { data: row, error } = await db.from('queue').select('*').eq('id', rowId).single();
+    if (error || !row) return;
+
+    const card = document.querySelector(`.player-card[data-id="${rowId}"]`);
+    if (!card) return;
+
+    // Пересчитываем остаток
+    const startDateTimeStr = `${row.start_date}T${row.start_time || '00:00:00'}`;
+    const startDate = new Date(startDateTimeStr);
+    const today = new Date();
+    let diffMs = today - startDate;
+    if (diffMs < 0) diffMs = 0;
+    let passedDays = diffMs / (1000 * 60 * 60 * 24);
+
+    const b5 = row.buff_5 || 0;
+    const b10 = row.buff_10 || 0;
+    const b15 = row.buff_15 || 0;
+
+    let rem = Math.max(0, row.total_days - passedDays);
+    rem = rem * Math.pow(0.95, b5) * Math.pow(0.90, b10) * Math.pow(0.85, b15);
+    rem = Math.round(rem * 100) / 100;
+
+    let statusText = "В работе";
+    let statusClass = "status-Вработе";
+    if (rem < 10.99) {
+        statusText = "Закончено";
+        statusClass = "status-Закончено";
+    } else if (b5 > 0 || b10 > 0 || b15 > 0) {
+        statusText = "Ускорено";
+        statusClass = "status-Ускорено";
+    }
+
+    const progressVal = Math.max(0, Math.min(100, (rem / row.total_days) * 100));
+
+    // МЕНЯЕМ ТЕКСТ, А НЕ ПЕРЕСОЗДАЁМ КАРТОЧКУ
+    const remTextEl = card.querySelector(`#rem-text-${rowId}`);
+    const progressEl = card.querySelector(`#progress-${rowId}`);
+    const statusEl = card.querySelector(`#status-${rowId}`);
+
+    if (remTextEl) remTextEl.textContent = `${rem} дн.`;
+    if (progressEl) progressEl.value = progressVal;
+    if (statusEl) {
+        statusEl.textContent = statusText;
+        statusEl.className = `status-badge ${statusClass}`;
+    }
+
+    const buff5El = card.querySelector(`#buff-5-${rowId}`);
+    const buff10El = card.querySelector(`#buff-10-${rowId}`);
+    const buff15El = card.querySelector(`#buff-15-${rowId}`);
+    if (buff5El) buff5El.textContent = `5% - ${b5}`;
+    if (buff10El) buff10El.textContent = `10% - ${b10}`;
+    if (buff15El) buff15El.textContent = `15% - ${b15}`;
+
+    const senderInput = card.querySelector(`#sender-search-${rowId}`);
+    if (senderInput) {
+        const currentWho = row.sender_5 || row.sender_10 || row.sender_15 || "";
+        if (document.activeElement !== senderInput) {
+            senderInput.value = currentWho;
+        }
+    }
 }
 
 async function updateSender(rowId, newWho, b5, b10, b15) {
@@ -390,12 +461,16 @@ async function updateSender(rowId, newWho, b5, b10, b15) {
     if (Object.keys(updateData).length > 0) {
         await db.from('queue').update(updateData).eq('id', rowId);
         await loadQueue();
+        await updateCardStats(rowId);
+
     }
 }
 
 async function clearSender(rowId) {
     await db.from('queue').update({ sender_5: null, sender_10: null, sender_15: null }).eq('id', rowId);
     await loadQueue();
+    await updateCardStats(rowId);
+
 }
 
 window.startEdit = function(rowId) {
@@ -711,6 +786,8 @@ window.switchTab = function(tabId) {
         currentActive.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
         currentActive.style.opacity = '0';
         currentActive.style.transform = 'translateY(10px)';
+
+
         
         setTimeout(() => {
             currentActive.classList.remove('active');
