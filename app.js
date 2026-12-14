@@ -1095,14 +1095,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
 function updateDateTime() {
     const now = new Date();
-    const dateEl = document.getElementById('current-date');
-    const timeEl = document.getElementById('current-time');
+    const el = document.getElementById('current-datetime');
     
-    if (dateEl && timeEl) {
-        // Дата: ДД.ММ.ГГГГ
-        dateEl.textContent = now.toLocaleDateString('ru-RU');
-        // Время: ЧЧ:ММ:СС
-        timeEl.textContent = now.toLocaleTimeString('ru-RU');
+    if (el) {
+        // Формат: ДД.ММ.ГГГГ ЧЧ:ММ:СС
+        const dateStr = now.toLocaleDateString('ru-RU');
+        const timeStr = now.toLocaleTimeString('ru-RU');
+        el.textContent = `${dateStr} ${timeStr}`;
     }
 }
 
