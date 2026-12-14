@@ -538,15 +538,19 @@ details.history-section summary:hover { color: var(--color-4); }
     display: none;
 }
 
-/* Показываем только активную */
-.tab-content.active {
-    display: block;
-    animation: fadeIn 0.3s ease-in-out;
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(15px) scale(0.99);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
 }
 
-@keyframes fadeIn {
-    from { opacity: 0; transform: translateY(8px); }
-    to { opacity: 1; transform: translateY(0); }
+.tab-content.active {
+    animation: fadeIn 0.45s cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 
 /* --- СТИЛИ ДЛЯ СТАТИСТИКИ --- */

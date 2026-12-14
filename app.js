@@ -699,20 +699,45 @@ async function saveNewOrder(container) {
 
 // Функция переключения вкладок с запоминанием
 window.switchTab = function(tabId) {
-    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
-    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
-    
-    const activeBtn = document.querySelector(`.tab-btn[onclick="switchTab('${tabId}')"]`);
-    const activeContent = document.getElementById(`tab-${tabId}`);
-    
-    if (activeBtn) activeBtn.classList.add('active');
-    if (activeContent) activeContent.classList.add('active');
+    const currentActive = document.querySelector('.tab-content.active');
+    const targetContent = document.getElementById(`tab-${tabId}`);
+    const targetBtn = document.querySelector(`.tab-btn[onclick="switchTab('${tabId}')"]`);
 
+    // Если уже открыта эта вкладка — ничего не делаем
+    if (currentActive === targetContent) return;
+
+    // 1. Плавно скрываем текущую вкладку
+    if (currentActive) {
+        currentActive.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
+        currentActive.style.opacity = '0';
+        currentActive.style.transform = 'translateY(10px)';
+        
+        setTimeout(() => {
+            currentActive.classList.remove('active');
+            currentActive.style.opacity = '';
+            currentActive.style.transform = '';
+            currentActive.style.transition = '';
+        }, 250);
+    }
+
+    // 2. Через 100мс показываем новую
+    setTimeout(() => {
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        if (targetBtn) targetBtn.classList.add('active');
+        
+        if (targetContent) {
+            targetContent.classList.add('active');
+        }
+    }, 100);
+
+    // 3. Сохраняем и загружаем данные
     localStorage.setItem('currentTab', tabId);
-
-    if (tabId === 'stats') loadStats();
-    if (tabId === 'manager') loadQueue();
-    if (tabId === 'alliance') loadAlliance();
+    
+    setTimeout(() => {
+        if (tabId === 'stats') loadStats();
+        if (tabId === 'manager') loadQueue();
+        if (tabId === 'alliance') loadAlliance();
+    }, 150);
 };
 
 async function loadStats() {
