@@ -64,6 +64,14 @@ async function init() {
         }
     });
 
+    // Восстанавливаем сохраненный фильтр типа
+    const savedFilter = localStorage.getItem('queueFilter') || 'Все';
+    const filterRadio = document.querySelector(`input[name="filter-type"][value="${savedFilter}"]`);
+    if (filterRadio) {
+        filterRadio.checked = true;
+        currentFilter = savedFilter;
+    }
+
     document.querySelectorAll('input[name="filter-type"]').forEach(radio => {
         radio.addEventListener('change', (e) => {
             currentFilter = e.target.value;
@@ -809,7 +817,14 @@ async function loadStats() {
 
 // 1. Загрузка таблицы
 window.loadAlliance = async function() {
+    // Восстанавливаем выбранный режим (Действующие/Ушедшие)
+    const savedMode = localStorage.getItem('allianceMode') || 'active';
+    const modeRadio = document.querySelector(`input[name="alliance-mode"][value="${savedMode}"]`);
+    if (modeRadio) modeRadio.checked = true;
+
     const mode = document.querySelector('input[name="alliance-mode"]:checked').value;
+
+    localStorage.setItem('allianceMode', mode);
 
     // Восстанавливаем сохраненные фильтры при загрузке
     const savedSearch = localStorage.getItem('allianceSearch') || '';
