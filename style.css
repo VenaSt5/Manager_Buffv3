@@ -943,6 +943,8 @@ body.dark-mode .status-Закончено {
     color: #ffffff !important; 
 }
 
+
+
 /* Прогресс-бар */
 body.dark-mode progress::-webkit-progress-bar {
     background: #3d1c2e;
@@ -1143,14 +1145,29 @@ html, body {
 /* 1. Пульсация статуса "Ускорено" */
 @keyframes pulse-buff {
     0%, 100% {
-        box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.4);
+        box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.5);
     }
     50% {
-        box-shadow: 0 0 8px 3px rgba(236, 72, 153, 0.2);
+        box-shadow: 0 0 12px 4px rgba(236, 72, 153, 0.4);
     }
 }
 
-.status-Ускорено {
+/* Усиленное свечение в тёмной теме */
+body.dark-mode .player-card .status-Ускорено {
+    animation: pulse-buff-dark 2s infinite ease-in-out;
+}
+
+@keyframes pulse-buff-dark {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(255, 105, 180, 0.6);
+    }
+    50% {
+        box-shadow: 0 0 18px 6px rgba(255, 105, 180, 0.8);
+    }
+}
+
+/* Пульсация только в карточках менеджера, но не в статистике */
+.player-card .status-Ускорено {
     animation: pulse-buff 2s infinite ease-in-out;
 }
 
@@ -1182,5 +1199,18 @@ progress::-moz-progress-bar {
     transform: scale(1.2) rotate(20deg);
 }
 
-
+@media (max-width: 600px) {
+    .finish-toast {
+        font-size: 0.75rem;
+        padding: 8px 12px;
+        max-width: 250px;
+        right: 10px;
+        bottom: 10px;
+    }
+    .finish-toast-container {
+        bottom: 10px;
+        right: 10px;
+        gap: 6px;
+    }
+}
 
