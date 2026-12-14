@@ -75,6 +75,7 @@ async function init() {
     document.querySelectorAll('input[name="filter-type"]').forEach(radio => {
         radio.addEventListener('change', (e) => {
             currentFilter = e.target.value;
+            localStorage.setItem('queueFilter', currentFilter);
             loadQueue();
         });
     });
