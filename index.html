@@ -102,6 +102,7 @@
                 <div class="copy-group-right">
                     <button class="copy-btn" onclick="copyQueue('Стройка')">Список Стройки</button>
                     <button class="copy-btn" onclick="copyQueue('Исследование')">Список Исследований</button>
+                    <button class="copy-btn" onclick="exportQueueToExcel()">Скачать Excel</button>
                 </div>
             </div>
 
@@ -319,6 +320,9 @@
             </div>
         </div>
     </div>
+
+      <!-- Библиотека для экспорта в Excel -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
     <script src="app.js"></script>
 </body>
 </html>

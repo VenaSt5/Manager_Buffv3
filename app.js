@@ -1115,6 +1115,110 @@ window.addEventListener('scroll', () => {
 setInterval(updateDateTime, 1000);
 updateDateTime(); // И сразу при загрузке
 
+async function exportQueueToExcel() {
+    try {
+        showToast("Сбор данных для Excel...");
+        
+        let queueData = [];
+        
+        // --- ЗАГРУЗКА ДАННЫХ ---
+        // Проверяем, какая база используется (Supabase или Firebase)
+        if (typeof supabase !== 'undefined') {
+            // Для Supabase
+            const { data, error } = await db.from('queue').select('*').order('sort_order', { ascending: true });
+            if (error) throw error;
+            queueData = data;
+        } else {
+            // Для Firebase
+            const snapshot = await db.collection('queue').get();
+            queueData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            queueData.sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+        }
+
+        if (!queueData || queueData.length === 0) {
+            alert("Очередь пуста!");
+            return;
+        }
+
+        // --- РАСЧЕТ ДАННЫХ И ФОРМИРОВАНИЕ ТАБЛИЦ ---
+        const stroykaRows = [];
+        const issledRows = [];
+
+        queueData.forEach(row => {
+            // Считаем остаток дней
+            const startDate = new Date(`${row.start_date}T${row.start_time || '00:00:00'}`);
+            const today = new Date();
+            let diffMs = Math.max(0, today - startDate);
+            let passedDays = diffMs / (1000 * 60 * 60 * 24);
+            
+            const b5 = row.buff_5 || 0;
+            const b10 = row.buff_10 || 0;
+            const b15 = row.buff_15 || 0;
+            
+            let rem = Math.max(0, row.total_days - passedDays);
+            rem = rem * Math.pow(0.95, b5) * Math.pow(0.90, b10) * Math.pow(0.85, b15);
+            rem = Math.round(rem * 100) / 100;
+
+            // Формируем объект для Excel
+            const excelRow = {
+                "№": 0, // Заполним позже
+                "Игрок": row.player_name,
+                "Дата старта": row.start_date.split('-').reverse().join('.'),
+                "Всего дней": row.total_days,
+                "Осталось дней": rem,
+                "Кто скинул": row.sender_5 || row.sender_10 || row.sender_15 || "-",
+                "Баф 5%": b5,
+                "Баф 10%": b10,
+                "Баф 15%": b15,
+                "Статус": rem < 10.99 ? "Закончено" : ((b5 > 0 || b10 > 0 || b15 > 0) ? "Ускорено" : "В работе")
+            };
+
+            if (row.type === "Стройка") {
+                excelRow["№"] = stroykaRows.length + 1;
+                stroykaRows.push(excelRow);
+            } else if (row.type === "Исследование") {
+                excelRow["№"] = issledRows.length + 1;
+                issledRows.push(excelRow);
+            }
+        });
+
+        // --- СОЗДАНИЕ EXCEL-ФАЙЛА ---
+        const wb = XLSX.utils.book_new(); // Создаем новую книгу
+
+        // Добавляем лист "Стройка"
+        if (stroykaRows.length > 0) {
+            const wsStroyka = XLSX.utils.json_to_sheet(stroykaRows);
+            // Настраиваем ширину колонок
+            wsStroyka['!cols'] = [
+                { wch: 5 }, { wch: 25 }, { wch: 12 }, { wch: 12 }, { wch: 15 },
+                { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 20 }, { wch: 15 }
+            ];
+            XLSX.utils.book_append_sheet(wb, wsStroyka, "Стройка");
+        }
+
+        // Добавляем лист "Исследования"
+        if (issledRows.length > 0) {
+            const wsIssled = XLSX.utils.json_to_sheet(issledRows);
+            wsIssled['!cols'] = [
+                { wch: 5 }, { wch: 25 }, { wch: 12 }, { wch: 12 }, { wch: 15 },
+                { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 20 }, { wch: 15 }
+            ];
+            XLSX.utils.book_append_sheet(wb, wsIssled, "Исследования");
+        }
+
+        // --- СКАЧИВАНИЕ ---
+        const dateStr = new Date().toLocaleDateString('ru-RU').replace(/\./g, '-');
+        XLSX.writeFile(wb, `Очередь_Бафов_${dateStr}.xlsx`);
+        
+        showToast("Excel-файл успешно скачан!");
+
+    } catch (error) {
+        console.error("Ошибка экспорта:", error);
+        alert("Ошибка при создании Excel: " + error.message);
+    }
+}
+
+
 init();
 
 setInterval(() => {
