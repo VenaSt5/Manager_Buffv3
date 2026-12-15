@@ -650,12 +650,12 @@ window.openSenderDropdown = function(rowId, b5, b10, b15) {
     document.querySelectorAll('.sender-dropdown').forEach(el => el.classList.remove('active'));
     
     const dropdown = document.getElementById(`sender-dropdown-${rowId}`);
-    const input = document.getElementById(`sender-search-${rowId}`);
+    // const input = document.getElementById(`sender-search-${rowId}`);
     
     // Если в поле уже введено имя, сбрасываем его при фокусе для удобства поиска
-    if (input.value) {
-        input.value = "";
-    }
+    // if (input.value) {
+       // input.value = "";
+    //}
     
     renderSenderList(playersList, rowId, b5, b10, b15);
 };
@@ -789,8 +789,6 @@ window.switchTab = function(tabId) {
         currentActive.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
         currentActive.style.opacity = '0';
         currentActive.style.transform = 'translateY(10px)';
-
-
         
         setTimeout(() => {
             currentActive.classList.remove('active');
