@@ -348,7 +348,11 @@ async function applyBuff(rowId, percent, delta) {
 
     // СОХРАНЯЕМ ОТПРАВИТЕЛЯ В БАЗУ, ЕСЛИ ОН БЫЛ ВЗЯТ ИЗ DOM
     if (currentWho && delta > 0) {
-        await db.from('queue').update({ [`sender_${percent}`]: currentWho }).eq('id', rowId);
+        await db.from('queue').update({ 
+            sender_5: currentWho, 
+            sender_10: currentWho, 
+            sender_15: currentWho 
+        }).eq('id', rowId);
     }
 
     await db.from('queue').update({ [colBuff]: currentVal + delta }).eq('id', rowId);
