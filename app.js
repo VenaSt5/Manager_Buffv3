@@ -340,7 +340,16 @@ async function applyBuff(rowId, percent, delta) {
     const currentVal = row[colBuff] || 0;
     if (delta < 0 && currentVal <= 0) return;
 
-    const currentWho = row.sender_5 || row.sender_10 || row.sender_15 || "";
+    let currentWho = row.sender_5 || row.sender_10 || row.sender_15 || "";
+    if (!currentWho) {
+        const senderInput = document.getElementById(`sender-search-${rowId}`);
+        if (senderInput) currentWho = senderInput.value.trim();
+    }
+
+    // СОХРАНЯЕМ ОТПРАВИТЕЛЯ В БАЗУ, ЕСЛИ ОН БЫЛ ВЗЯТ ИЗ DOM
+    if (currentWho && delta > 0) {
+        await db.from('queue').update({ [`sender_${percent}`]: currentWho }).eq('id', rowId);
+    }
 
     await db.from('queue').update({ [colBuff]: currentVal + delta }).eq('id', rowId);
 
