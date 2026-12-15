@@ -340,49 +340,54 @@ async function applyBuff(rowId, percent, delta) {
     const currentVal = row[colBuff] || 0;
     if (delta < 0 && currentVal <= 0) return;
 
+    // Определяем отправителя: из базы или из поля ввода (если в базе пусто)
     let currentWho = row.sender_5 || row.sender_10 || row.sender_15 || "";
     if (!currentWho) {
         const senderInput = document.getElementById(`sender-search-${rowId}`);
         if (senderInput) currentWho = senderInput.value.trim();
     }
 
-    // СОХРАНЯЕМ ОТПРАВИТЕЛЯ В БАЗУ, ЕСЛИ ОН БЫЛ ВЗЯТ ИЗ DOM
+    // Сохраняем отправителя во все три поля (если он есть и баф добавляется)
     if (currentWho && delta > 0) {
-        await db.from('queue').update({ 
-            sender_5: currentWho, 
-            sender_10: currentWho, 
-            sender_15: currentWho 
+        await db.from('queue').update({
+            sender_5: currentWho,
+            sender_10: currentWho,
+            sender_15: currentWho
         }).eq('id', rowId);
     }
 
+    // Обновляем баф у получателя
     await db.from('queue').update({ [colBuff]: currentVal + delta }).eq('id', rowId);
 
-    const { data: otherRows } = await db.from('queue').select('*')
+    // Объявляем заранее, чтобы были доступны в конце функции
+    let otherRows = [];
+    let senderRows = [];
+
+    // Другие задачи этого же игрока (того же типа)
+    const { data: otherData } = await db.from('queue').select('*')
         .eq('player_name', row.player_name).eq('type', row.type).neq('id', rowId);
-    
-    if (otherRows) {
-        for (let oRow of otherRows) {
-            const oVal = oRow[colBuff] || 0;
-            if (delta < 0 && oVal <= 0) continue;
-            await db.from('queue').update({ [colBuff]: oVal + delta }).eq('id', oRow.id);
-        }
+    otherRows = otherData || [];
+
+    for (let oRow of otherRows) {
+        const oVal = oRow[colBuff] || 0;
+        if (delta < 0 && oVal <= 0) continue;
+        await db.from('queue').update({ [colBuff]: oVal + delta }).eq('id', oRow.id);
     }
 
+    // Задачи отправителя (того же типа)
     if (currentWho && currentWho !== row.player_name) {
-        const { data: senderRows } = await db.from('queue').select('*')
+        const { data: senderData } = await db.from('queue').select('*')
             .eq('player_name', currentWho).eq('type', row.type);
-        
-        console.log("currentWho:", currentWho, "senderRows:", senderRows); // <--- ВНУТРИ if
-        
-        if (senderRows) {
-            for (let sRow of senderRows) {
-                const sVal = sRow[colBuff] || 0;
-                if (delta < 0 && sVal <= 0) continue;
-                await db.from('queue').update({ [colBuff]: sVal + delta }).eq('id', sRow.id);
-            }
+        senderRows = senderData || [];
+
+        for (let sRow of senderRows) {
+            const sVal = sRow[colBuff] || 0;
+            if (delta < 0 && sVal <= 0) continue;
+            await db.from('queue').update({ [colBuff]: sVal + delta }).eq('id', sRow.id);
         }
     }
 
+    // Логирование
     let logMsg = "";
     if (currentWho) {
         if (delta > 0) {
@@ -397,15 +402,18 @@ async function applyBuff(rowId, percent, delta) {
             logMsg = `${row.player_name} потерял(а) ${percent}% (${row.type})`;
         }
     }
-    
     await logHistory(logMsg);
+
+    // Точечно обновляем карточки (без перерисовки всей очереди)
     await updateCardStats(rowId);
-    if (otherRows) {
-        for (let oRow of otherRows) await updateCardStats(oRow.id);
+    for (let oRow of otherRows) {
+        await updateCardStats(oRow.id);
     }
-    if (senderRows) {
-        for (let sRow of senderRows) await updateCardStats(sRow.id);
+    for (let sRow of senderRows) {
+        await updateCardStats(sRow.id);
     }
+
+    // Обновляем историю
     await loadHistory();
 }
 
