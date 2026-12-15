@@ -372,8 +372,8 @@ async function applyBuff(rowId, percent, delta) {
         const { data: senderRows } = await db.from('queue').select('*')
             .eq('player_name', currentWho).eq('type', row.type);
         
-        console.log("currentWho:", currentWho, "senderRows:", senderRows);
-
+        console.log("currentWho:", currentWho, "senderRows:", senderRows); // <--- ВНУТРИ if
+        
         if (senderRows) {
             for (let sRow of senderRows) {
                 const sVal = sRow[colBuff] || 0;
