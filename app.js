@@ -467,16 +467,14 @@ async function updateCardStats(rowId) {
 }
 
 async function updateSender(rowId, newWho, b5, b10, b15) {
-    const updateData = {};
-    if (b5 > 0) updateData['sender_5'] = newWho || null;
-    if (b10 > 0) updateData['sender_10'] = newWho || null;
-    if (b15 > 0) updateData['sender_15'] = newWho || null;
+    const updateData = {
+        sender_5: newWho || null,
+        sender_10: newWho || null,
+        sender_15: newWho || null
+    };
     
-    if (Object.keys(updateData).length > 0) {
-        await db.from('queue').update(updateData).eq('id', rowId);
-        await updateCardStats(rowId);
-
-    }
+    await db.from('queue').update(updateData).eq('id', rowId);
+    await updateCardStats(rowId);
 }
 
 async function clearSender(rowId) {
