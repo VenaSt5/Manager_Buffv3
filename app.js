@@ -502,16 +502,6 @@ async function updateCardStats(rowId) {
         }
     }
 
-    const buffProgEl = card.querySelector(`#buff-progress-${rowId}`);
-    if (buffProgEl) {
-        const doneBuffs = (row.buff_5 || 0) + (row.buff_10 || 0) + (row.buff_15 || 0);
-        let needTotal = 0;
-        if (row.total_days > 10.99) {
-            needTotal = Math.ceil(Math.log(10.99 / row.total_days) / Math.log(0.85));
-            if (needTotal < 0) needTotal = 0;
-        }
-        buffProgEl.textContent = `${doneBuffs}/${needTotal} бафов`;
-    }
 }
 
 async function updateSender(rowId, newWho, b5, b10, b15) {
