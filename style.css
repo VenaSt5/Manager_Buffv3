@@ -278,7 +278,7 @@ input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(236, 72, 1
 
 progress {
     flex-grow: 1;
-    height: 8px;          /* было 4px — стало толще */
+    height: 6px;          /* было 4px — стало толще */
     border-radius: 4px;
     -webkit-appearance: none;
     appearance: none;
