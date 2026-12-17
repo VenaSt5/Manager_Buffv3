@@ -274,6 +274,15 @@ function createCard(row, num) {
         }
     }
 
+    // Сколько всего 15% нужно, чтобы дойти до 10.99
+    let needTotal = 0;
+    if (row.total_days > 10.99) {
+        needTotal = Math.ceil(Math.log(10.99 / row.total_days) / Math.log(0.85));
+        if (needTotal < 0) needTotal = 0;
+    }
+    const doneBuffs = (row.buff_5 || 0) + (row.buff_10 || 0) + (row.buff_15 || 0);
+    // или const doneBuffs = row.buff_15 || 0; если считать только 15%
+
     let statusText = "В работе";
     let statusClass = "status-Вработе";
     if (rem < 10.99) {
@@ -305,6 +314,9 @@ function createCard(row, num) {
         <div class="progress-container">
             <span class="progress-text" id="rem-text-${row.id}">${rem} дн.</span>
             <progress id="progress-${row.id}" value="0" max="100" data-target="${progressVal}"></progress>
+        </div>
+        <div style="font-size: 0.7rem; color: var(--color-4); margin-bottom: 4px;">
+            <span class="buff-progress" id="buff-progress-${row.id}">${doneBuffs}/${needTotal} бафов</span>
         </div>
 
         <div class="buff-row">
@@ -471,12 +483,34 @@ async function updateCardStats(rowId) {
     if (buff10El) buff10El.textContent = `10% - ${b10}`;
     if (buff15El) buff15El.textContent = `15% - ${b15}`;
 
+    const buffProgEl = card.querySelector(`#buff-progress-${rowId}`);
+    if (buffProgEl) {
+        const doneBuffs = b5 + b10 + b15;
+        let needTotal = 0;
+        if (row.total_days > 10.99) {
+            needTotal = Math.ceil(Math.log(10.99 / row.total_days) / Math.log(0.85));
+            if (needTotal < 0) needTotal = 0;
+        }
+        buffProgEl.textContent = `${doneBuffs}/${needTotal} бафов`;
+    }
+
     const senderInput = card.querySelector(`#sender-search-${rowId}`);
     if (senderInput) {
         const currentWho = row.sender_5 || row.sender_10 || row.sender_15 || "";
         if (document.activeElement !== senderInput) {
             senderInput.value = currentWho;
         }
+    }
+
+    const buffProgEl = card.querySelector(`#buff-progress-${rowId}`);
+    if (buffProgEl) {
+        const doneBuffs = (row.buff_5 || 0) + (row.buff_10 || 0) + (row.buff_15 || 0);
+        let needTotal = 0;
+        if (row.total_days > 10.99) {
+            needTotal = Math.ceil(Math.log(10.99 / row.total_days) / Math.log(0.85));
+            if (needTotal < 0) needTotal = 0;
+        }
+        buffProgEl.textContent = `${doneBuffs}/${needTotal} бафов`;
     }
 }
 
@@ -535,7 +569,8 @@ window.saveEdit = async function(rowId) {
         let logMsg = `Изменен(а) ${oldName}`;
         if (oldName !== newName) logMsg += ` -> ${newName}`;
         await logHistory(logMsg);
-        await refreshUI();
+        await updateCardStats(rowId);
+        await loadHistory();
     }
 };
 
