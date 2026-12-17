@@ -314,9 +314,7 @@ function createCard(row, num) {
         <div class="progress-container">
             <span class="progress-text" id="rem-text-${row.id}">${rem} дн.</span>
             <progress id="progress-${row.id}" value="0" max="100" data-target="${progressVal}"></progress>
-        </div>
-        <div style="font-size: 0.7rem; color: var(--color-4); margin-bottom: 4px;">
-            <span class="buff-progress" id="buff-progress-${row.id}">${doneBuffs}/${needTotal} бафов</span>
+            <span class="buff-progress" id="buff-progress-${row.id}">${doneBuffs}/${needTotal}</span>
         </div>
 
         <div class="buff-row">
@@ -491,7 +489,7 @@ async function updateCardStats(rowId) {
             needTotal = Math.ceil(Math.log(10.99 / row.total_days) / Math.log(0.85));
             if (needTotal < 0) needTotal = 0;
         }
-        buffProgEl.textContent = `${doneBuffs}/${needTotal} бафов`;
+        buffProgEl.textContent = `${doneBuffs}/${needTotal}`;
     }
 
     const senderInput = card.querySelector(`#sender-search-${rowId}`);
