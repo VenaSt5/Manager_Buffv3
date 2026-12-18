@@ -1580,6 +1580,51 @@ async function updateQueueStats() {
     });
 }
 
+window.toggleSidebar = function() {
+    const sidebar = document.getElementById('sidebar');
+    sidebar.classList.toggle('open');
+    if (sidebar.classList.contains('open')) {
+        updateSidebar();
+    }
+};
+
+async function updateSidebar() {
+    try {
+        const { data } = await db.from('queue').select('*').order('sort_order', { ascending: true });
+        if (!data) return;
+
+        const stroyka = data.filter(r => r.type === 'Стройка');
+        const issled = data.filter(r => r.type === 'Исследование');
+
+        const formatList = (rows) => rows.map((row, i) => {
+            const startDate = new Date(`${row.start_date}T${row.start_time || '00:00:00'}`);
+            const today = new Date();
+            let diffMs = Math.max(0, today - startDate);
+            let passedDays = diffMs / (1000 * 60 * 60 * 24);
+
+            const b5 = row.buff_5 || 0, b10 = row.buff_10 || 0, b15 = row.buff_15 || 0;
+            let remDays = Math.max(0, row.total_days - passedDays);
+            remDays = remDays * Math.pow(0.95, b5) * Math.pow(0.90, b10) * Math.pow(0.85, b15);
+
+            const fullDays = Math.floor(remDays);
+            const remainingHours = Math.round((remDays - fullDays) * 24);
+            let finalDays = fullDays, finalHours = remainingHours;
+            if (finalHours === 24) { finalDays += 1; finalHours = 0; }
+
+            let timeStr = '';
+            if (finalDays > 0) timeStr += `${finalDays}дн. `;
+            if (finalHours > 0 || finalDays === 0) timeStr += `${finalHours}ч.`;
+
+            return `${i + 1}. ${row.player_name} — ${timeStr.trim()}`;
+        }).join('\n');
+
+        document.getElementById('sidebar-stroyka-list').textContent = stroyka.length ? formatList(stroyka) : 'Пусто';
+        document.getElementById('sidebar-issled-list').textContent = issled.length ? formatList(issled) : 'Пусто';
+    } catch (e) {
+        console.error(e);
+    }
+}
+
 init();
 
 setInterval(() => {

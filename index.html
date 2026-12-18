@@ -324,7 +324,25 @@
         </div>
     </div>
 
-      <!-- Библиотека для экспорта в Excel -->
+    <!-- Кнопка для открытия боковой панели (справа) -->
+    <button id="sidebar-toggle" class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+
+    <!-- Боковая панель справа -->
+    <div id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+            <strong>Очередь</strong>
+            <button class="sidebar-close" onclick="toggleSidebar()">✕</button>
+        </div>
+        <div class="sidebar-block">
+            <h4>Стройка</h4>
+            <pre id="sidebar-stroyka-list" class="sidebar-list">Загрузка...</pre>
+        </div>
+        <div class="sidebar-block">
+            <h4>Исследования</h4>
+            <pre id="sidebar-issled-list" class="sidebar-list">Загрузка...</pre>
+        </div>
+    </div>
+    <!-- Библиотека для экспорта в Excel -->
     <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
     <script src="app.js"></script>
