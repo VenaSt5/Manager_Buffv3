@@ -557,8 +557,8 @@ window.saveEdit = async function(rowId) {
         let logMsg = `Изменен(а) ${oldName}`;
         if (oldName !== newName) logMsg += ` -> ${newName}`;
         await logHistory(logMsg);
-        await loadQueue();
-        // await updateCardStats(rowId);
+        // await loadQueue();
+        await updateCardStats(rowId);
         await loadHistory();
     }
 };
@@ -1165,7 +1165,7 @@ window.saveAllianceMember = async function() {
             }
         }
         closeAllianceModal();
-        loadAlliance();
+        showToast("Данные сохранены");
     } catch (error) {
         alert("Ошибка: " + error.message);
     }

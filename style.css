@@ -1152,9 +1152,9 @@ html, body {
     }
 }
 
-.player-card {
+/* .player-card {
     animation: cardAppear 0.35s ease-out;
-}
+} */
 
 /* Плавное появление строк таблицы союзников */
 @keyframes rowAppear {
