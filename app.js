@@ -92,10 +92,9 @@ async function init() {
     // Восстанавливаем позицию скролла
     const savedScroll = localStorage.getItem('scrollPosition');
     if (savedScroll) {
-        setTimeout(() => {
-            window.scrollTo(0, parseInt(savedScroll));
-        }, 300); // небольшая задержка, чтобы DOM успел отрисоваться
+        window.scrollTo(0, parseInt(savedScroll));
     }
+    document.body.style.visibility = 'visible'; // показываем страницу
 }
 
 window.selectPlayer = function(name) {
