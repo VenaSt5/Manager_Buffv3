@@ -1302,13 +1302,13 @@ function updateDateTime() {
 }
 
 // Принудительная фиксация виджета при скролле (для мобильных)
-window.addEventListener('scroll', () => {
-    const widget = document.getElementById('top-widgets');
-    if (widget) {
-        widget.style.top = '15px';
-        widget.style.right = '15px';
-    }
-});
+// window.addEventListener('scroll', () => {
+//    const widget = document.getElementById('top-widgets');
+//    if (widget) {
+//        widget.style.top = '15px';
+//        widget.style.right = '15px';
+//    }
+// });
 
 // Запускаем обновление каждую секунду
 setInterval(updateDateTime, 1000);

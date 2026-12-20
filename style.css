@@ -1090,10 +1090,10 @@ button, a, input, select, .radio-btn, .tab-btn {
     -webkit-tap-highlight-color: transparent;
     outline: none;
 }
-
+/*
 html, body {
     overflow-x: visible !important;
-}
+} */
 
 /* Контейнер для всех уведомлений */
 .finish-toast-container {
