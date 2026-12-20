@@ -10,6 +10,10 @@ let currentFilter = "Все";
 let editingRowId = null;
 let notifiedPlayers = {}; // Храним, кому уже показали уведомление
 
+window.addEventListener('beforeunload', () => {
+    localStorage.setItem('scrollPosition', window.scrollY);
+});
+
 function getTodayStr() {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -84,6 +88,14 @@ async function init() {
             loadQueue();
         });
     });
+
+    // Восстанавливаем позицию скролла
+    const savedScroll = localStorage.getItem('scrollPosition');
+    if (savedScroll) {
+        setTimeout(() => {
+            window.scrollTo(0, parseInt(savedScroll));
+        }, 300); // небольшая задержка, чтобы DOM успел отрисоваться
+    }
 }
 
 window.selectPlayer = function(name) {
