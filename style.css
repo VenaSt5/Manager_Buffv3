@@ -1347,35 +1347,40 @@ body.dark-mode .sidebar-toggle {
 }
 
 /* --- ПАНЕЛЬ ИНСТРУМЕНТОВ --- */
-.toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 15px;
-    background: var(--card-bg);
-    padding: 8px 12px;
-    border-radius: 8px;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-    border: 1px solid var(--color-5);
-    border-left: 4px solid var(--color-4);
-    align-items: center;
-}
-
 .tool-btn {
     background: var(--color-1);
     color: var(--color-5);
     border: 1px solid var(--color-2);
-    padding: 6px 12px;
+    padding: 6px 10px;
     border-radius: 6px;
     cursor: pointer;
-    font-size: 0.8rem;
+    font-size: 1rem;
     font-weight: bold;
     transition: 0.2s;
     white-space: nowrap;
+    min-width: 36px;
+    text-align: center;
+    line-height: 1;
 }
 .tool-btn:hover { background: var(--color-2); }
 .tool-btn.danger { background: #fef2f2; color: #ef4444; border-color: #fca5a5; }
 .tool-btn.danger:hover { background: #fee2e2; }
+
+body.dark-mode .tool-btn {
+    background: #3d1c2e;
+    color: #fce7f3;
+    border-color: #5c2a45;
+}
+body.dark-mode .tool-btn.danger {
+    background: #4a1a1a;
+    color: #ff6b6b;
+    border-color: #7a2a2a;
+}
+
+.dropdown-item.highlighted {
+    background: var(--color-1);
+    font-weight: bold;
+}
 
 /* Квадратик выбора в карточке */
 .card-checkbox {
@@ -1385,18 +1390,3 @@ body.dark-mode .sidebar-toggle {
     cursor: pointer;
     accent-color: var(--accent);
 }
-
-/* Тёмная тема */
-body.dark-mode .tool-btn {
-    background: #3d1c2e;
-    color: #fce7f3;
-    border-color: #5c2a45;
-}
-body.dark-mode .toolbar { background: #2c1624; border-color: #5c2a45; }
-
-.dropdown-item.highlighted {
-    background: var(--color-1);
-    font-weight: bold;
-}
-
-

@@ -1691,12 +1691,26 @@ window.toggleSelectMode = function() {
     selectedIds.clear();
 
     document.getElementById('btn-select-mode').style.display = selectMode ? 'none' : '';
+    document.getElementById('btn-select-all').style.display = selectMode ? '' : 'none';
+    document.getElementById('btn-buff-15').style.display = selectMode ? '' : 'none';
+    document.getElementById('btn-buff-10').style.display = selectMode ? '' : 'none';
+    document.getElementById('btn-buff-5').style.display = selectMode ? '' : 'none';
     document.getElementById('btn-delete-selected').style.display = selectMode ? '' : 'none';
-    document.getElementById('btn-buff-selected').style.display = selectMode ? '' : 'none';
     document.getElementById('btn-cancel-select').style.display = selectMode ? '' : 'none';
 
-    // Перерисовываем очередь, чтобы показать/скрыть чекбоксы
     loadQueue();
+};
+
+window.selectAllVisible = function() {
+    const cards = document.querySelectorAll('.player-card');
+    cards.forEach(card => {
+        const id = card.getAttribute('data-id');
+        if (id) {
+            selectedIds.add(parseInt(id));
+            const cb = card.querySelector('.card-checkbox');
+            if (cb) cb.checked = true;
+        }
+    });
 };
 
 window.toggleSelect = function(rowId, checked) {
