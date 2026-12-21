@@ -107,6 +107,15 @@
                 </div>
             </div>
 
+            <!-- Панель инструментов -->
+            <div class="toolbar">
+                <button class="tool-btn" onclick="location.reload()" title="Обновить страницу">🔄 Обновить</button>
+                <button class="tool-btn" id="btn-select-mode" onclick="toggleSelectMode()">☑️ Выбрать игроков</button>
+                <button class="tool-btn danger" id="btn-delete-selected" style="display:none;" onclick="deleteSelected()">🗑️ Удалить выбранных</button>
+                <button class="tool-btn" id="btn-buff-selected" style="display:none;" onclick="buffSelected('15')">+15% выбранным</button>
+                <button class="tool-btn" id="btn-cancel-select" style="display:none;" onclick="toggleSelectMode()">✖️ Отмена</button>
+            </div>
+
             <!-- Очередь -->
             <div id="queue-container">
                 <div id="queue-stroyka" class="queue-section">

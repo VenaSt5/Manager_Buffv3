@@ -59,6 +59,26 @@ async function init() {
         const filtered = playersList.filter(p => p.toLowerCase().includes(val));
         renderDropdown(filtered);
     });
+
+    let dropdownIndex = -1;
+    searchInput.addEventListener('keydown', (e) => {
+        const items = dropdown.querySelectorAll('.dropdown-item');
+        if (!items.length || !dropdown.classList.contains('active')) return;
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            dropdownIndex = (dropdownIndex + 1) % items.length;
+            items.forEach((el, i) => el.classList.toggle('highlighted', i === dropdownIndex));
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            dropdownIndex = (dropdownIndex - 1 + items.length) % items.length;
+            items.forEach((el, i) => el.classList.toggle('highlighted', i === dropdownIndex));
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            if (dropdownIndex >= 0 && items[dropdownIndex]) {
+                items[dropdownIndex].click();
+            }
+        }
+    });
     
     function renderDropdown(list) {
         if (list.length === 0) {
@@ -307,10 +327,15 @@ function createCard(row, num) {
     const progressVal = Math.max(0, Math.min(100, (rem / row.total_days) * 100));
     const currentWho = row.sender_5 || row.sender_10 || row.sender_15 || "";
 
+    const checkboxHtml = selectMode
+        ? `<input type="checkbox" class="card-checkbox" onchange="toggleSelect('${row.id}', this.checked)" ${selectedIds.has(row.id) ? 'checked' : ''}>`
+        : '';
+
     div.innerHTML = `
         <div class="player-header">
             <div class="player-info-group">
                 <h3 onclick="copyNick('${row.player_name.replace(/'/g, "\\'")}')" style="cursor: pointer;" title="Нажмите, чтобы скопировать ник">
+                    ${checkboxHtml}
                     <span class="queue-number">${num}</span> ${row.player_name}
                 </h3>
                 <p>${row.start_date.split('-').reverse().join('.')} | <strong>${row.total_days} дн.</strong></p>
@@ -341,6 +366,28 @@ function createCard(row, num) {
                 <div id="sender-dropdown-${row.id}" class="sender-dropdown dropdown-list"></div>
             </div>
     `;
+
+    // в createCard после div.innerHTML:
+    const senderInput = div.querySelector(`#sender-search-${row.id}`);
+    let senderIndex = -1;
+    senderInput.addEventListener('keydown', (e) => {
+        const dropdown = document.getElementById(`sender-dropdown-${row.id}`);
+        const items = dropdown.querySelectorAll('.dropdown-item');
+        if (!items.length || !dropdown.classList.contains('active')) return;
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            senderIndex = (senderIndex + 1) % items.length;
+            items.forEach((el, i) => el.classList.toggle('highlighted', i === senderIndex));
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            senderIndex = (senderIndex - 1 + items.length) % items.length;
+            items.forEach((el, i) => el.classList.toggle('highlighted', i === senderIndex));
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            if (senderIndex >= 0 && items[senderIndex]) items[senderIndex].click();
+        }
+    });
+
     return div;
 }
 
@@ -1635,6 +1682,51 @@ async function updateSidebar() {
         console.error(e);
     }
 }
+
+let selectMode = false;
+let selectedIds = new Set();
+
+window.toggleSelectMode = function() {
+    selectMode = !selectMode;
+    selectedIds.clear();
+
+    document.getElementById('btn-select-mode').style.display = selectMode ? 'none' : '';
+    document.getElementById('btn-delete-selected').style.display = selectMode ? '' : 'none';
+    document.getElementById('btn-buff-selected').style.display = selectMode ? '' : 'none';
+    document.getElementById('btn-cancel-select').style.display = selectMode ? '' : 'none';
+
+    // Перерисовываем очередь, чтобы показать/скрыть чекбоксы
+    loadQueue();
+};
+
+window.toggleSelect = function(rowId, checked) {
+    if (checked) selectedIds.add(rowId);
+    else selectedIds.delete(rowId);
+};
+
+window.deleteSelected = async function() {
+    if (selectedIds.size === 0) { alert("Выберите игроков!"); return; }
+    if (!confirm(`Удалить ${selectedIds.size} записей?`)) return;
+
+    for (let id of selectedIds) {
+        await db.from('queue').delete().eq('id', id);
+        await logHistory(`Удален(а) выбранный игрок (id ${id})`);
+    }
+    selectedIds.clear();
+    selectMode = false;
+    toggleSelectMode(); // вернуть кнопки
+    await loadQueue();
+};
+
+window.buffSelected = async function(percent) {
+    if (selectedIds.size === 0) { alert("Выберите игроков!"); return; }
+    for (let id of selectedIds) {
+        await applyBuff(id, percent, 1);
+    }
+    selectedIds.clear();
+    selectMode = false;
+    toggleSelectMode();
+};
 
 init();
 
