@@ -373,6 +373,7 @@ function createCard(row, num) {
             </div>
     `;
 
+    return div;
 }
 
 function createBuffGroup(percent, count, rowId) {
