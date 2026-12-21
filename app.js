@@ -1701,21 +1701,39 @@ window.toggleSelectMode = function() {
     loadQueue();
 };
 
-window.selectAllVisible = function() {
+window.toggleSelectAll = function() {
     const cards = document.querySelectorAll('.player-card');
-    cards.forEach(card => {
-        const id = card.getAttribute('data-id');
-        if (id) {
-            selectedIds.add(parseInt(id));
+    const total = cards.length;
+    if (total === 0) return;
+
+    if (selectedIds.size >= total) {
+        // Снимаем всех
+        selectedIds.clear();
+        cards.forEach(card => {
             const cb = card.querySelector('.card-checkbox');
-            if (cb) cb.checked = true;
-        }
-    });
+            if (cb) cb.checked = false;
+        });
+    } else {
+        // Выбираем всех
+        cards.forEach(card => {
+            const id = card.getAttribute('data-id');
+            if (id) {
+                selectedIds.add(parseInt(id));
+                const cb = card.querySelector('.card-checkbox');
+                if (cb) cb.checked = true;
+            }
+        });
+    }
+    updateSelectAllIcon();
 };
 
-window.toggleSelect = function(rowId, checked) {
-    if (checked) selectedIds.add(rowId);
-    else selectedIds.delete(rowId);
+window.updateSelectAllIcon = function() {
+    const btn = document.getElementById('btn-select-all');
+    if (!btn) return;
+    const cards = document.querySelectorAll('.player-card');
+    const total = cards.length;
+    if (total === 0) { btn.textContent = '☐'; return; }
+    btn.textContent = (selectedIds.size >= total) ? '☑' : '☐';
 };
 
 window.deleteSelected = async function() {
@@ -1740,6 +1758,12 @@ window.buffSelected = async function(percent) {
     selectedIds.clear();
     selectMode = false;
     toggleSelectMode();
+};
+
+window.toggleSelect = function(rowId, checked) {
+    if (checked) selectedIds.add(rowId);
+    else selectedIds.delete(rowId);
+    updateSelectAllIcon();
 };
 
 init();
