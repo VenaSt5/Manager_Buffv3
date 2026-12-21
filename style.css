@@ -1346,22 +1346,23 @@ body.dark-mode .sidebar-toggle {
     border-color: #5c2a45;
 }
 
-/* --- ПАНЕЛЬ ИНСТРУМЕНТОВ --- */
-.tool-btn {
-    background: var(--color-1);
-    color: var(--color-5);
-    border: 1px solid var(--color-2);
-    padding: 6px 10px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 1rem;
-    font-weight: normal;
-    transition: 0.2s;
-    white-space: nowrap;
-    min-width: 36px;
-    text-align: center;
-    line-height: 1;
+/* Панель инструментов (слева, на одном уровне с виджетами) */
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    background: var(--card-bg);
+    padding: 5px 12px;
+    border-radius: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    border: 1px solid var(--color-3);
+    align-items: center;
+    position: fixed;        /* как виджеты — уезжает со скроллом */
+    top: 15px;                 /* на одном уровне с виджетами */
+    left: 15px;                /* слева */
+    z-index: 9998;
 }
+
 .tool-btn:hover { background: var(--color-2); }
 .tool-btn.danger { background: #fef2f2; color: #ef4444; border-color: #fca5a5; }
 .tool-btn.danger:hover { background: #fee2e2; }
