@@ -1771,7 +1771,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 window.clearBuffs = async function(rowId, playerName) {
-    if (!confirm(`Сбросить все бафы у ${playerName}?`)) return;
+    // if (!confirm(`Сбросить все бафы у ${playerName}?`)) return;
     const { error } = await db.from('queue').update({
         buff_5: 0, buff_10: 0, buff_15: 0,
         sender_5: null, sender_10: null, sender_15: null
