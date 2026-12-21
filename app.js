@@ -60,27 +60,32 @@ async function init() {
         renderDropdown(filtered);
     });
 
-    let dropdownIndex = -1;
+    // --- Навигация стрелками в списке игроков ---
+    let playerDropdownIndex = -1;
     searchInput.addEventListener('keydown', (e) => {
+        if (!dropdown.classList.contains('active')) return;
         const items = dropdown.querySelectorAll('.dropdown-item');
-        if (!items.length || !dropdown.classList.contains('active')) return;
+        if (!items.length) return;
+
         if (e.key === 'ArrowDown') {
             e.preventDefault();
-            dropdownIndex = (dropdownIndex + 1) % items.length;
-            items.forEach((el, i) => el.classList.toggle('highlighted', i === dropdownIndex));
+            playerDropdownIndex = (playerDropdownIndex + 1) % items.length;
+            items.forEach((el, i) => el.classList.toggle('highlighted', i === playerDropdownIndex));
         } else if (e.key === 'ArrowUp') {
             e.preventDefault();
-            dropdownIndex = (dropdownIndex - 1 + items.length) % items.length;
-            items.forEach((el, i) => el.classList.toggle('highlighted', i === dropdownIndex));
+            playerDropdownIndex = (playerDropdownIndex - 1 + items.length) % items.length;
+            items.forEach((el, i) => el.classList.toggle('highlighted', i === playerDropdownIndex));
         } else if (e.key === 'Enter') {
             e.preventDefault();
-            if (dropdownIndex >= 0 && items[dropdownIndex]) {
-                items[dropdownIndex].click();
+            if (playerDropdownIndex >= 0 && items[playerDropdownIndex]) {
+                items[playerDropdownIndex].click();
+                playerDropdownIndex = -1;
             }
         }
     });
     
     function renderDropdown(list) {
+        playerDropdownIndex = -1; // <-- сброс при новом рендере
         if (list.length === 0) {
             dropdown.innerHTML = '<div class="dropdown-item" style="color:#999; cursor:default;">Ничего не найдено</div>';
         } else {
@@ -343,6 +348,7 @@ function createCard(row, num) {
             </div>
             <div>
                 <button class="action-btn" onclick="startEdit(${row.id})" title="Редактировать">✏️</button>
+                <button class="action-btn" onclick="clearBuffs(${row.id}, '${row.player_name.replace(/'/g, "\\'")}')" title="Очистить все бафы">🧹</button>
                 <button class="action-btn" onclick="deleteRow(${row.id}, '${row.player_name.replace(/'/g, "\\'")}')" title="Удалить">🗑️</button>
             </div>
         </div>
@@ -367,28 +373,6 @@ function createCard(row, num) {
             </div>
     `;
 
-    // в createCard после div.innerHTML:
-    const senderInput = div.querySelector(`#sender-search-${row.id}`);
-    let senderIndex = -1;
-    senderInput.addEventListener('keydown', (e) => {
-        const dropdown = document.getElementById(`sender-dropdown-${row.id}`);
-        const items = dropdown.querySelectorAll('.dropdown-item');
-        if (!items.length || !dropdown.classList.contains('active')) return;
-        if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            senderIndex = (senderIndex + 1) % items.length;
-            items.forEach((el, i) => el.classList.toggle('highlighted', i === senderIndex));
-        } else if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            senderIndex = (senderIndex - 1 + items.length) % items.length;
-            items.forEach((el, i) => el.classList.toggle('highlighted', i === senderIndex));
-        } else if (e.key === 'Enter') {
-            e.preventDefault();
-            if (senderIndex >= 0 && items[senderIndex]) items[senderIndex].click();
-        }
-    });
-
-    return div;
 }
 
 function createBuffGroup(percent, count, rowId) {
@@ -1764,6 +1748,37 @@ window.toggleSelect = function(rowId, checked) {
     if (checked) selectedIds.add(rowId);
     else selectedIds.delete(rowId);
     updateSelectAllIcon();
+};
+
+// --- Глобальная навигация стрелками в списках «Кто скинул» ---
+document.addEventListener('keydown', (e) => {
+    if (!['ArrowDown', 'ArrowUp', 'Enter'].includes(e.key)) return;
+    const input = document.activeElement;
+    if (!input || !input.classList.contains('sender-input')) return;
+    const idMatch = input.id.match(/sender-search-(\d+)/);
+    if (!idMatch) return;
+    const dropdown = document.getElementById(`sender-dropdown-${idMatch[1]}`);
+    if (!dropdown || !dropdown.classList.contains('active')) return;
+    const items = dropdown.querySelectorAll('.dropdown-item');
+    if (!items.length) return;
+
+    let idx = Array.from(items).findIndex(el => el.classList.contains('highlighted'));
+    if (e.key === 'ArrowDown') { idx = (idx + 1) % items.length; e.preventDefault(); }
+    if (e.key === 'ArrowUp') { idx = (idx - 1 + items.length) % items.length; e.preventDefault(); }
+    items.forEach((el, i) => el.classList.toggle('highlighted', i === idx));
+    if (e.key === 'Enter') { e.preventDefault(); if (items[idx]) items[idx].click(); }
+});
+
+window.clearBuffs = async function(rowId, playerName) {
+    if (!confirm(`Сбросить все бафы у ${playerName}?`)) return;
+    const { error } = await db.from('queue').update({
+        buff_5: 0, buff_10: 0, buff_15: 0,
+        sender_5: null, sender_10: null, sender_15: null
+    }).eq('id', rowId);
+    if (error) { alert("Ошибка: " + error.message); return; }
+    await logHistory(`Сброшены все бафы у ${playerName}`);
+    await updateCardStats(rowId);
+    await loadHistory();
 };
 
 init();

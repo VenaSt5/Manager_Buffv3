@@ -1355,7 +1355,7 @@ body.dark-mode .sidebar-toggle {
     border-radius: 6px;
     cursor: pointer;
     font-size: 1rem;
-    font-weight: bold;
+    font-weight: normal;
     transition: 0.2s;
     white-space: nowrap;
     min-width: 36px;
