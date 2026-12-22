@@ -1577,49 +1577,35 @@ window.clearAllianceSearch = function() {
 };
 
 async function updateQueueStats() {
-    // Загружаем данные из базы (без перерисовки)
-    let query = db.from('queue').select('*').order('sort_order', { ascending: true });
-    const { data, error } = await query;
+    const { data, error } = await db.from('queue').select('*').order('sort_order', { ascending: true });
     if (error || !data) return;
 
     data.forEach(row => {
-        // Находим элементы для этого игрока по ID
-        const remTextEl = document.getElementById(`rem-text-${row.id}`);
-        const progressEl = document.getElementById(`progress-${row.id}`);
-        const statusEl = document.getElementById(`status-${row.id}`);
-        
-        if (!remTextEl || !progressEl || !statusEl) return;
+        const card = document.querySelector(`.player-card[data-id="${row.id}"]`);
+        if (!card) return;
 
-        // Пересчитываем остаток (как в createCard)
-        const startDateTimeStr = `${row.start_date}T${row.start_time || '00:00:00'}`;
-        const startDate = new Date(startDateTimeStr);
+        const startDate = new Date(`${row.start_date}T${row.start_time || '00:00:00'}`);
         const today = new Date();
-        let diffMs = today - startDate;
-        if (diffMs < 0) diffMs = 0;
+        let diffMs = Math.max(0, today - startDate);
         let passedDays = diffMs / (1000 * 60 * 60 * 24);
-        
+
         const b5 = row.buff_5 || 0, b10 = row.buff_10 || 0, b15 = row.buff_15 || 0;
         let rem = Math.max(0, row.total_days - passedDays);
         rem = rem * Math.pow(0.95, b5) * Math.pow(0.90, b10) * Math.pow(0.85, b15);
         rem = Math.round(rem * 100) / 100;
 
-        // Обновляем текст и прогресс-бар
-        remTextEl.textContent = `${rem}/${row.total_days} дн.`;
-        progressEl.value = Math.max(0, Math.min(100, (rem / row.total_days) * 100));
-
-        // Обновляем статус
-        let statusText = "В работе";
-        let statusClass = "status-Вработе";
-        if (rem < 10.99) {
-            statusText = "Закончено";
-            statusClass = "status-Закончено";
-        } else if (b5 > 0 || b10 > 0 || b15 > 0) {
-            statusText = "Ускорено";
-            statusClass = "status-Ускорено";
+        const remTextEl = card.querySelector(`#rem-text-${row.id}`);
+        const progressEl = card.querySelector(`#progress-${row.id}`);
+        const statusEl = card.querySelector(`#status-${row.id}`);
+        if (remTextEl) remTextEl.textContent = `${rem}/${row.total_days} дн.`;
+        if (progressEl) progressEl.value = Math.max(0, Math.min(100, (rem / row.total_days) * 100));
+        if (statusEl) {
+            let statusText = "В работе", statusClass = "status-Вработе";
+            if (rem < 10.99) { statusText = "Закончено"; statusClass = "status-Закончено"; }
+            else if (b5 > 0 || b10 > 0 || b15 > 0) { statusText = "Ускорено"; statusClass = "status-Ускорено"; }
+            statusEl.textContent = statusText;
+            statusEl.className = `status-badge ${statusClass}`;
         }
-        
-        statusEl.textContent = statusText;
-        statusEl.className = `status-badge ${statusClass}`;
     });
 }
 
