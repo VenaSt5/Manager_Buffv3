@@ -1414,8 +1414,8 @@ body.dark-mode .tool-btn.danger {
         top: 10px;
     }
     .tool-btn {
-        min-width: 44px;
-        height: 40px;
+        min-width: 40px;
+        height: 38px;
         font-size: 1.1rem;
         padding: 6px 8px;
     }
