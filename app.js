@@ -397,91 +397,84 @@ async function applyBuff(rowId, percent, delta) {
     const currentVal = row[colBuff] || 0;
     if (delta < 0 && currentVal <= 0) return;
 
-    // Определяем отправителя: из базы или из поля ввода (если в базе пусто)
     let currentWho = row.sender_5 || row.sender_10 || row.sender_15 || "";
     if (!currentWho) {
         const senderInput = document.getElementById(`sender-search-${rowId}`);
         if (senderInput) currentWho = senderInput.value.trim();
     }
 
-    // Сохраняем отправителя во все три поля (если он есть и баф добавляется)
+    // 1. Обновляем получателя (баф + отправитель одним update)
+    const updatedRow = { ...row, [colBuff]: currentVal + delta };
     if (currentWho && delta > 0) {
-        await db.from('queue').update({
-            sender_5: currentWho,
-            sender_10: currentWho,
-            sender_15: currentWho
-        }).eq('id', rowId);
+        updatedRow.sender_5 = currentWho;
+        updatedRow.sender_10 = currentWho;
+        updatedRow.sender_15 = currentWho;
     }
 
-    // Обновляем баф у получателя
-    await db.from('queue').update({ [colBuff]: currentVal + delta }).eq('id', rowId);
+    await db.from('queue').update({
+        [colBuff]: currentVal + delta,
+        ...(currentWho && delta > 0 ? { sender_5: currentWho, sender_10: currentWho, sender_15: currentWho } : {})
+    }).eq('id', rowId);
 
-    // Объявляем заранее, чтобы были доступны в конце функции
-    let otherRows = [];
-    let senderRows = [];
-
-    // Другие задачи этого же игрока (того же типа)
+    // 2. Другие задачи этого игрока (того же типа)
     const { data: otherData } = await db.from('queue').select('*')
         .eq('player_name', row.player_name).eq('type', row.type).neq('id', rowId);
-    otherRows = otherData || [];
+    const otherRows = otherData || [];
 
-    for (let oRow of otherRows) {
-        const oVal = oRow[colBuff] || 0;
-        if (delta < 0 && oVal <= 0) continue;
-        await db.from('queue').update({ [colBuff]: oVal + delta }).eq('id', oRow.id);
-    }
-
-    // Задачи отправителя (того же типа)
+    // 3. Задачи отправителя
+    let senderRows = [];
     if (currentWho && currentWho !== row.player_name) {
         const { data: senderData } = await db.from('queue').select('*')
             .eq('player_name', currentWho).eq('type', row.type);
         senderRows = senderData || [];
-
-        for (let sRow of senderRows) {
-            const sVal = sRow[colBuff] || 0;
-            if (delta < 0 && sVal <= 0) continue;
-            await db.from('queue').update({ [colBuff]: sVal + delta }).eq('id', sRow.id);
-        }
     }
 
-    // Логирование
+    // 4. Обновляем всех одним проходом (параллельно)
+    const updates = [];
+    for (const oRow of otherRows) {
+        const oVal = oRow[colBuff] || 0;
+        if (delta < 0 && oVal <= 0) continue;
+        updates.push(db.from('queue').update({ [colBuff]: oVal + delta }).eq('id', oRow.id));
+        oRow[colBuff] = oVal + delta;
+    }
+    for (const sRow of senderRows) {
+        const sVal = sRow[colBuff] || 0;
+        if (delta < 0 && sVal <= 0) continue;
+        updates.push(db.from('queue').update({ [colBuff]: sVal + delta }).eq('id', sRow.id));
+        sRow[colBuff] = sVal + delta;
+    }
+    await Promise.all(updates);
+
+    // 5. Логирование
     let logMsg = "";
     if (currentWho) {
-        if (delta > 0) {
-            logMsg = `${row.player_name} получил(а) ${percent}% от ${currentWho} (${row.type})`;
-        } else {
-            logMsg = `${row.player_name} потерял(а) ${percent}% от ${currentWho} (${row.type})`;
-        }
+        if (delta > 0) logMsg = `${row.player_name} получил(а) ${percent}% от ${currentWho} (${row.type})`;
+        else logMsg = `${row.player_name} потерял(а) ${percent}% от ${currentWho} (${row.type})`;
     } else {
-        if (delta > 0) {
-            logMsg = `${row.player_name} получил(а) ${percent}% (${row.type})`;
-        } else {
-            logMsg = `${row.player_name} потерял(а) ${percent}% (${row.type})`;
-        }
+        if (delta > 0) logMsg = `${row.player_name} получил(а) ${percent}% (${row.type})`;
+        else logMsg = `${row.player_name} потерял(а) ${percent}% (${row.type})`;
     }
     await logHistory(logMsg);
 
-    // Точечно обновляем карточки (без перерисовки всей очереди)
-    await updateCardStats(rowId);
-    for (let oRow of otherRows) {
-        await updateCardStats(oRow.id);
-    }
-    for (let sRow of senderRows) {
-        await updateCardStats(sRow.id);
-    }
+    // 6. Обновляем карточки БЕЗ повторных SELECT (передаём обновлённые данные)
+    await updateCardStats(rowId, updatedRow);
+    for (const oRow of otherRows) await updateCardStats(oRow.id, oRow);
+    for (const sRow of senderRows) await updateCardStats(sRow.id, sRow);
 
-    // Обновляем историю
     await loadHistory();
 }
 
-async function updateCardStats(rowId) {
-    const { data: row, error } = await db.from('queue').select('*').eq('id', rowId).single();
-    if (error || !row) return;
+async function updateCardStats(rowId, rowData = null) {
+    let row = rowData;
+    if (!row) {
+        const { data, error } = await db.from('queue').select('*').eq('id', rowId).single();
+        if (error || !data) return;
+        row = data;
+    }
 
     const card = document.querySelector(`.player-card[data-id="${rowId}"]`);
     if (!card) return;
 
-    // Пересчитываем остаток
     const startDateTimeStr = `${row.start_date}T${row.start_time || '00:00:00'}`;
     const startDate = new Date(startDateTimeStr);
     const today = new Date();
@@ -509,7 +502,6 @@ async function updateCardStats(rowId) {
 
     const progressVal = Math.max(0, Math.min(100, (rem / row.total_days) * 100));
 
-    // МЕНЯЕМ ТЕКСТ, А НЕ ПЕРЕСОЗДАЁМ КАРТОЧКУ
     const remTextEl = card.querySelector(`#rem-text-${rowId}`);
     const progressEl = card.querySelector(`#progress-${rowId}`);
     const statusEl = card.querySelector(`#status-${rowId}`);
@@ -546,7 +538,6 @@ async function updateCardStats(rowId) {
             senderInput.value = currentWho;
         }
     }
-
 }
 
 async function updateSender(rowId, newWho, b5, b10, b15) {
