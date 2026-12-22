@@ -338,6 +338,17 @@
         </div>
     </div>
 
+    <div id="confirm-delete-selected-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h2>Подтверждение</h2>
+            <p id="confirm-delete-selected-text">Удалить выбранные записи?</p>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeConfirmDeleteSelected()">Отмена</button>
+                <button class="btn-save" onclick="confirmDeleteSelected()">Удалить</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Кнопка для открытия боковой панели (справа) -->
     <button id="sidebar-toggle" class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
 
@@ -356,6 +367,7 @@
             <pre id="sidebar-issled-list" class="sidebar-list">Загрузка...</pre>
         </div>
     </div>
+    
     <!-- Библиотека для экспорта в Excel -->
     <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
