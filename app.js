@@ -9,6 +9,7 @@ let playersList = [];
 let currentFilter = "Все";
 let editingRowId = null;
 let notifiedPlayers = {}; // Храним, кому уже показали уведомление
+let isInitialLoad = true;
 
 window.addEventListener('beforeunload', () => {
     localStorage.setItem('scrollPosition', window.scrollY);
@@ -40,6 +41,8 @@ async function init() {
         currentFilter = savedFilter;
     }
     
+    document.body.style.visibility = 'visible'; // показываем страницу
+
     await refreshUI();
     
     document.getElementById('add-form').addEventListener('submit', addQueueItem);
@@ -119,7 +122,8 @@ async function init() {
     if (savedScroll) {
         window.scrollTo(0, parseInt(savedScroll));
     }
-    document.body.style.visibility = 'visible'; // показываем страницу
+    
+    isInitialLoad = false;
 }
 
 window.selectPlayer = function(name) {
@@ -900,6 +904,7 @@ window.switchTab = function(tabId) {
     localStorage.setItem('currentTab', tabId);
     
     setTimeout(() => {
+        if (isInitialLoad) return; // при первой загрузке данные уже грузит refreshUI
         if (tabId === 'stats') loadStats();
         if (tabId === 'manager') {
             const dateInput = document.getElementById('add-date');
@@ -908,7 +913,7 @@ window.switchTab = function(tabId) {
                 dateInput.value = todayStr;
                 dateInput.max = todayStr;
             }
-            loadQueue(); 
+            loadQueue();
         }
         if (tabId === 'alliance') loadAlliance();
     }, 150);
