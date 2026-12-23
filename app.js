@@ -44,6 +44,10 @@ async function init() {
     document.body.style.visibility = 'visible'; // показываем страницу
 
     await refreshUI();
+
+    // Если при загрузке открыта вкладка статистики или союзников — догружаем
+    if (savedTab === 'stats') loadStats();
+    if (savedTab === 'alliance') loadAlliance();
     
     document.getElementById('add-form').addEventListener('submit', addQueueItem);
     
